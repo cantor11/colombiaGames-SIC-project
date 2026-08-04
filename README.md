@@ -6,7 +6,7 @@
 
 ---
 
-## 📋 Descripción del Proyecto
+## 1. Descripción del Proyecto
 
 **PredictivePlayer** es una solución End-to-End de Inteligencia Artificial diseñada para optimizar la retención y monetización de usuarios en la plataforma de videojuegos de **Colombia Games SAS**. Mediante un pipeline dual de Machine Learning supervisado y no supervisado, el sistema analiza 40,034 registros de comportamiento de jugadores para:
 
@@ -17,7 +17,7 @@
 
 ---
 
-## 📊 Resumen de Resultados y Métricas de Modelos
+## 2. Resumen de Resultados y Métricas de Modelos
 
 | Tarea de ML | Algoritmo Ganador | Métrica Clave | Resultado |
 | :--- | :--- | :--- | :--- |
@@ -27,7 +27,7 @@
 
 ---
 
-## 📁 Estructura del Repositorio
+## 3. Estructura del Repositorio
 
 ```text
 .
@@ -35,6 +35,8 @@
 ├── requirements.txt                    # Dependencias de Python necesarias
 ├── .gitignore                          # Archivos omitidos de Git
 ├── README.md                           # Documentación principal del proyecto
+├── INFORME_TECNICO.md                  # Informe técnico en Markdown
+├── INFORME_TECNICO_FINAL.docx          # Documento Microsoft Word con figuras incrustadas
 └── dev/
     ├── api/                            # Backend API REST con FastAPI
     │   ├── main.py                     # Definición del servidor y endpoints HTTP POST/GET
@@ -47,9 +49,15 @@
     │   └── metrics_summary.json
     ├── notebooks/                      # Jupyter Notebooks interactivos
     │   └── eda_and_modeling.ipynb      # Notebook interactivo con EDA, gráficas y entrenamiento
+    ├── reports/                        # Gráficos e imágenes generadas
+    │   └── figures/
+    ├── results/                        # Resultados en JSON y Markdown
+    │   ├── training_metrics.md
+    │   └── training_results.json
     ├── src/                            # Pipeline modular de Python
     │   ├── pipeline.py                 # Transformación y codificación de datos
-    │   └── train.py                    # Script ejecutable de entrenamiento y evaluación
+    │   ├── train.py                    # Script ejecutable de entrenamiento y evaluación
+    │   └── generate_figures_and_docx.py# Generador de gráficos y reporte Word
     └── tests/                          # Suite de pruebas automatizadas y estrés
         ├── test_api.py                 # Pruebas unitarias con pytest
         └── stress_test.py              # Benchmark de latencia y carga
@@ -57,9 +65,9 @@
 
 ---
 
-## 🚀 Guía de Instalación y Ejecución
+## 4. Guía de Instalación y Ejecución
 
-### 1. Requisitos Previos e Instalación
+### 4.1 Requisitos Previos e Instalación
 
 Asegúrate de contar con Python 3.10+ instalado. Instala las dependencias necesarias:
 
@@ -67,7 +75,7 @@ Asegúrate de contar con Python 3.10+ instalado. Instala las dependencias necesa
 pip install -r requirements.txt
 ```
 
-### 2. Entrenamiento de Modelos y Generación de Artefactos
+### 4.2 Entrenamiento de Modelos y Generación de Artefactos
 
 Para re-entrenar los modelos desde cero y actualizar los archivos serializados en `dev/models/`:
 
@@ -75,7 +83,15 @@ Para re-entrenar los modelos desde cero y actualizar los archivos serializados e
 python dev/src/train.py
 ```
 
-### 3. Ejecución del Servicio API REST
+### 4.3 Generación de Gráficos e Informe Word (DOCX)
+
+Para generar las 7 figuras estadísticas y el documento Microsoft Word:
+
+```bash
+python dev/src/generate_figures_and_docx.py
+```
+
+### 4.4 Ejecución del Servicio API REST
 
 Inicia el servidor backend local con `uvicorn`:
 
@@ -84,9 +100,9 @@ uvicorn dev.api.main:app --reload --port 8000
 ```
 
 Accede a la documentación interactiva Swagger UI en:  
-👉 `http://127.0.0.1:8000/docs`
+`http://127.0.0.1:8000/docs`
 
-### 4. Pruebas Automatizadas y de Estrés
+### 4.5 Pruebas Automatizadas y de Estrés
 
 Para ejecutar la suite de pruebas unitarias:
 
@@ -102,7 +118,7 @@ python dev/tests/stress_test.py
 
 ---
 
-## 📡 Especificación de Endpoints de la API
+## 5. Especificación de Endpoints de la API
 
 ### Health Check: `GET /`
 Verifica el estado del servicio.
@@ -110,7 +126,7 @@ Verifica el estado del servicio.
 ### Predicción Completa: `POST /predict/all`
 Recibe los datos del jugador y retorna Engagement, Churn y Clúster en una sola llamada.
 
-#### Ejemplos de Payload de Entrada JSON:
+#### Ejemplo de Payload de Entrada JSON:
 
 ```json
 {

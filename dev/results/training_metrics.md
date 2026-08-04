@@ -35,7 +35,7 @@
 
 | Métrica de Latencia | Valor Medido (100 Peticiones Simuladas) | Cumplimiento SLAs |
 | :--- | :--- | :--- |
-| **Promedio (Mean)** | **15.64 ms** | ✅ Inferencia en tiempo real |
-| **Mediana (p50)** | **14.18 ms** | ✅ Respuestas instantáneas |
-| **Percentil 95 (p95)** | **18.66 ms** | ✅ Alta consistencia bajo carga |
-| **Tasa de Éxito** | **100% (HTTP 200)** | ✅ Cero fallos registrados |
+| **Promedio (Mean)** | **15.64 ms** | Inferencia en tiempo real |
+| **Mediana (p50)** | **14.18 ms** | Respuestas instantáneas |
+| **Percentil 95 (p95)** | **18.66 ms** | Alta consistencia bajo carga |
+| **Tasa de Éxito** | **100% (HTTP 200)** | Cero fallos registrados |
