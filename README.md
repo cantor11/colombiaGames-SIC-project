@@ -10,17 +10,17 @@
 
 ## 1. Resumen Ejecutivo y Caso de Negocio
 
-El proyecto **PredictivePlayer** aborda la problemática estratégica de deserción de usuarios (*churn*) e ineficiencia en la monetización dentro de la plataforma de videojuegos de **Colombia Games SAS**. Mediante una solución basada en Inteligencia Artificial y Aprendizaje Profundo (Deep Learning con TensorFlow/Keras), el sistema predice en tiempo real el nivel de *engagement* del jugador, su probabilidad de abandono y lo asigna a un clúster de comportamiento psicográfico.
+El proyecto **PredictivePlayer** aborda la problemática estratégica de deserción de usuarios (*churn*) e ineficiencia en la monetización dentro de la plataforma de videojuegos de **Colombia Games SAS**. Mediante una solución basada en Inteligencia Artificial y Aprendizaje Profundo (Deep Learning con TensorFlow/Keras), el sistema predice en tiempo real y de forma simultánea 3 tareas clave: el nivel de *engagement* del jugador, su probabilidad de abandono (*churn*) y su segmentación comercial de comportamiento.
 
 ### Métricas Clave de Rendimiento:
 - **Clasificación de Engagement (Multiclase)**: Red Neuronal Profunda (`Keras Sequential MLP`) alcanzando una exactitud (Accuracy) del **91.94%**, F1-Score Macro del **91.53%** y ROC-AUC del **94.36%**.
 - **Clasificación de Churn (Binario + SMOTE)**: Ensamble `XGBoost` alcanzando un ROC-AUC del **94.84%** y un F1-Score del **89.57%** (Keras DL Recall: **90.61%**).
-- **Segmentación de Usuarios**: Algoritmo `K-Means` con $k=2$ clústeres óptimos (Coeficiente de Silueta: **0.1503**).
+- **Segmentación de Usuarios (K-Means)**: Algoritmo `K-Means` separando con claridad el **Perfil 0 (Monetizable / Comprador)** del **Perfil 1 (Free-to-Play / F2P)** con Coeficiente de Silueta de **0.1503**.
 - **Despliegue de Inferencia (API REST & Web UI)**: Latencia media de respuesta de **15.64 ms** servida mediante **FastAPI** e interfaz gráfica web interactiva con **Streamlit**.
 
 ---
 
-## 2. Estructura Limpia del Repositorio
+## 2. Estructura del Repositorio
 
 ```
 colombiaGames-SIC-project/
@@ -28,18 +28,21 @@ colombiaGames-SIC-project/
 │   └── raw/                            # Dataset original del proyecto
 │       └── online_gaming_behavior_dataset.csv
 ├── docs/                               # Documentación oficial Capstone
-│   ├── INFORME_TECNICO_FINAL.docx      # Informe técnico final en formato Word (.docx 1.4 MB)
+│   ├── INFORME_TECNICO.pdf             # Informe técnico final en formato PDF
+│   ├── Diapositivas_PredictivePlayer.pdf # Diapositivas oficiales de presentación
 │   ├── SIC CAPSTONE - Action Plan Formalizado.pdf
 │   └── SIC_AI_Capstone Project_Action Plan.docx.pdf
 ├── frontend/                           # Aplicación Web Interactiva Streamlit
 │   ├── app.py                          # Dashboard Web principal
 │   └── utils.py                        # Perfiles de prueba y conectividad API REST
-├── models/                             # Modelos serializados (.keras y .joblib)
+├── models/                             # Modelos serializados (.keras, .weights.h5 y .joblib)
 │   ├── preprocessor.joblib
 │   ├── engagement_model.joblib
 │   ├── churn_model.joblib
 │   ├── keras_engagement_model.keras
+│   ├── keras_engagement_weights.weights.h5
 │   ├── keras_churn_model.keras
+│   ├── keras_churn_weights.weights.h5
 │   ├── kmeans_model.joblib
 │   └── metrics_summary.json
 ├── notebooks/                          # Jupyter Notebooks de análisis exploratorio
@@ -62,8 +65,8 @@ colombiaGames-SIC-project/
 │   ├── test_pipeline.py                # Pruebas de transformación de características
 │   └── stress_test.py                  # Benchmark de latencia (100 peticiones)
 ├── .gitignore                          # Exclusiones de control de versiones
-├── INFORME_TECNICO.md                  # Informe técnico alternativo en Markdown
-├── requirements.txt                    # Dependencias centralizadas del proyecto
+├── INFORME_TECNICO.md                  # Informe técnico en Markdown
+├── requirements.txt                    # Dependencias unificadas del proyecto
 └── README.md                           # Guía oficial del repositorio
 ```
 
@@ -73,7 +76,7 @@ colombiaGames-SIC-project/
 
 ### 3.1 Requisitos Previos e Instalación
 
-Instala las dependencias del proyecto:
+Instala todas las dependencias unificadas del proyecto:
 
 ```bash
 pip install -r requirements.txt
@@ -105,7 +108,7 @@ Para desplegar el servicio de microservicios:
 uvicorn src.api.main:app --reload --port 8000
 ```
 
-- **Swagger UI**: `http://127.0.0.1:8000/docs`
+- **Swagger UI (Documentación Interactiva)**: `http://127.0.0.1:8000/docs`
 - **ReDoc**: `http://127.0.0.1:8000/redoc`
 
 ### 3.5 Ejecutar la Suite de Pruebas y Benchmark de Latencia
@@ -116,7 +119,7 @@ Para ejecutar las 17 pruebas unitarias e integrales:
 pytest tests/
 ```
 
-Para realizar el benchmark de latencia:
+Para realizar el benchmark de latencia (100 peticiones en ráfaga):
 
 ```bash
 python tests/stress_test.py
