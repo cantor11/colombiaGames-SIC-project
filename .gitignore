@@ -1,6 +1,6 @@
-# Documentos Técnicos Excluidos
-INFORME_TECNICO*
-*.docx
+# Documentos Técnicos Excluidos de la Raíz
+/INFORME_TECNICO*
+/INFORME_TECNICO_FINAL.docx
 
 # Python
 __pycache__/
