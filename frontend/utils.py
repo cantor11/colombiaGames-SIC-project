@@ -12,6 +12,9 @@ import numpy as np
 
 # Suprimir logs informativos de TensorFlow
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Input, Dense, Dropout, BatchNormalization
 
 API_URL = os.getenv("PREDICTIVEPLAYER_API_URL", "http://127.0.0.1:8000")
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -22,7 +25,36 @@ if PROJECT_ROOT not in sys.path:
     sys.path.append(PROJECT_ROOT)
 
 from src.pipeline import ENGAGEMENT_REV_MAP
-from src.train import build_keras_engagement_model, build_keras_churn_model
+
+def build_keras_engagement_model(input_dim: int = 21, num_classes: int = 3):
+    """Construye la arquitectura Keras Sequential MLP para Engagement."""
+    model = Sequential([
+        Input(shape=(input_dim,)),
+        Dense(128, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.3),
+        Dense(64, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.2),
+        Dense(32, activation='relu'),
+        Dense(num_classes, activation='softmax')
+    ])
+    return model
+
+def build_keras_churn_model(input_dim: int = 21):
+    """Construye la arquitectura Keras Sequential MLP para Churn."""
+    model = Sequential([
+        Input(shape=(input_dim,)),
+        Dense(128, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.3),
+        Dense(64, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.2),
+        Dense(32, activation='relu'),
+        Dense(1, activation='sigmoid')
+    ])
+    return model
 
 # Perfiles de jugadores predefinidos para pruebas rápidas
 PRESET_PROFILES = {
@@ -86,7 +118,6 @@ def load_local_models():
     """Carga los modelos locales como fallback si la API HTTP no está disponible."""
     if not _local_models_cache:
         try:
-            import tensorflow as tf
             _local_models_cache["preprocessor"] = joblib.load(os.path.join(MODELS_DIR, "preprocessor.joblib"))
             _local_models_cache["engagement_xgb"] = joblib.load(os.path.join(MODELS_DIR, "engagement_model.joblib"))
             _local_models_cache["churn_xgb"] = joblib.load(os.path.join(MODELS_DIR, "churn_model.joblib"))

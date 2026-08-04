@@ -11,6 +11,8 @@ import numpy as np
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Input, Dense, Dropout, BatchNormalization
 from fastapi import FastAPI, HTTPException, status, Query
 from contextlib import asynccontextmanager
 
@@ -21,9 +23,38 @@ from src.api.schemas import (
     ClusterPredictionResponse, FullPredictionResponse
 )
 from src.pipeline import ENGAGEMENT_REV_MAP
-from src.train import build_keras_engagement_model, build_keras_churn_model
 
 models_cache = {}
+
+def build_keras_engagement_model(input_dim: int = 21, num_classes: int = 3):
+    """Construye la arquitectura Keras Sequential MLP para Engagement."""
+    model = Sequential([
+        Input(shape=(input_dim,)),
+        Dense(128, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.3),
+        Dense(64, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.2),
+        Dense(32, activation='relu'),
+        Dense(num_classes, activation='softmax')
+    ])
+    return model
+
+def build_keras_churn_model(input_dim: int = 21):
+    """Construye la arquitectura Keras Sequential MLP para Churn."""
+    model = Sequential([
+        Input(shape=(input_dim,)),
+        Dense(128, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.3),
+        Dense(64, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.2),
+        Dense(32, activation='relu'),
+        Dense(1, activation='sigmoid')
+    ])
+    return model
 
 def get_models_dir():
     return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "models"))
