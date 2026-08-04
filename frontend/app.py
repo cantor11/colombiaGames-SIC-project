@@ -37,7 +37,7 @@ st.markdown("""
         margin-bottom: 0.2rem;
     }
     .sub-header {
-        font-size: 1.1rem;
+        font-size: 1.05rem;
         color: #555555;
         margin-bottom: 1.5rem;
     }
@@ -75,7 +75,7 @@ st.markdown("""
 
 # Encabezado Principal
 st.markdown('<div class="main-header">PredictivePlayer: Clasificación & Analítica Predictiva</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-header">Sistema Inteligente de Evaluación de Engagement, Churn y Segmentación Psicográfica | Samsung Innovation Campus AI Course</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-header">Sistema Inteligente de Evaluación Multimodelo: Engagement (Keras DL), Churn (XGBoost) y Segmentación (K-Means) | Colombia Games SAS</div>', unsafe_allow_html=True)
 
 # Estado de Conexión API REST
 api_online = check_api_health()
@@ -83,6 +83,20 @@ if api_online:
     st.sidebar.success("Conectado a la API REST FastAPI (http://127.0.0.1:8000)")
 else:
     st.sidebar.warning("API REST Desconectada (Modo Fallback Local Activo)")
+
+st.sidebar.markdown("---")
+st.sidebar.subheader("Seleccionar Motores de Predicción")
+sel_eng_engine = st.sidebar.radio(
+    "Motor de Engagement:",
+    ["keras", "xgboost"],
+    format_func=lambda x: "TensorFlow / Keras DL (Sequential MLP)" if x == "keras" else "XGBoost Classifier"
+)
+
+sel_churn_engine = st.sidebar.radio(
+    "Motor de Churn:",
+    ["xgboost", "keras"],
+    format_func=lambda x: "XGBoost Classifier + SMOTE" if x == "xgboost" else "TensorFlow / Keras DL (Sequential MLP)"
+)
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("Cargar Perfil de Prueba Rápida")
@@ -99,8 +113,8 @@ else:
 
 # Organización en Pestañas (Tabs)
 tab_pred, tab_dash, tab_xai, tab_about = st.tabs([
-    "Inferencia en Tiempo Real",
-    "Dashboard de Métricas",
+    "Inferencia en Tiempo Real (3 Predicciones)",
+    "Dashboard Comparativo de Modelos",
     "Explicabilidad (XAI)",
     "Acerca del Proyecto"
 ])
@@ -114,7 +128,7 @@ with tab_pred:
     col_form, col_res = st.columns([1.1, 1.0])
     
     with col_form:
-        st.markdown('<div class="card-box"><b>Formulario de Entrada de Jugador</b></div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-box"><b>Formulario de Entrada de Jugador (Variables Predictivas)</b></div>', unsafe_allow_html=True)
         
         c1, c2 = st.columns(2)
         with c1:
@@ -132,10 +146,10 @@ with tab_pred:
             player_level = st.slider("Nivel de Jugador (PlayerLevel)", 1, 99, int(preset_values["PlayerLevel"]))
             achievements = st.slider("Logros Desbloqueados (AchievementsUnlocked)", 0, 50, int(preset_values["AchievementsUnlocked"]))
 
-        btn_predict = st.button("Generar Predicción Completa (Engagement + Churn + Cluster)", type="primary", use_container_width=True)
+        btn_predict = st.button("Generar Evaluación Multimodelo Completa", type="primary", use_container_width=True)
 
     with col_res:
-        st.markdown('<div class="card-box"><b>Resultados de Evaluación Predictiva</b></div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-box"><b>Resultados de Evaluación Multimodelo (3 Tareas en Simultáneo)</b></div>', unsafe_allow_html=True)
         
         # Payload de entrada
         input_payload = {
@@ -153,91 +167,91 @@ with tab_pred:
         }
 
         if btn_predict or selected_preset != "Personalizado":
-            with st.spinner("Procesando inferencia con TensorFlow/Keras & XGBoost..."):
-                res = predict_player_data(input_payload)
+            with st.spinner("Procesando inferencia simultánea con TensorFlow/Keras, XGBoost y K-Means..."):
+                res = predict_player_data(input_payload, eng_engine=sel_eng_engine, churn_engine=sel_churn_engine)
             
             eng_data = res["engagement"]
             churn_data = res["churn"]
             cluster_data = res["cluster"]
             
-            # Tarjeta de Engagement
-            st.subheader("1. Nivel de Engagement Predicho (TensorFlow / Keras)")
+            # 1. Tarjeta de Engagement
+            st.markdown("#### 1. Clasificación de Engagement (Multiclase)")
             eng_lvl = eng_data["engagement_level"]
             badge_class = "badge-high" if eng_lvl == "High" else ("badge-med" if eng_lvl == "Medium" else "badge-low")
             
-            st.markdown(f"**Resultado:** <span class='{badge_class}'>{eng_lvl.upper()}</span>", unsafe_allow_html=True)
-            st.caption(f"Motor de IA: `{eng_data['model_used']}`")
+            st.markdown(f"**Nivel Predicho:** <span class='{badge_class}'>{eng_lvl.upper()}</span>", unsafe_allow_html=True)
+            st.caption(f"Modelo Utilizado: `{eng_data['model_used']}`")
             
             # Probabilidades de Engagement
             probs = eng_data["probabilities"]
             df_probs = pd.DataFrame(list(probs.items()), columns=["Nivel", "Probabilidad"])
             
-            fig_p, ax_p = plt.subplots(figsize=(6, 2.2), dpi=200)
+            fig_p, ax_p = plt.subplots(figsize=(6, 2.0), dpi=200)
             sns.barplot(data=df_probs, x="Probabilidad", y="Nivel", palette=["#E74C3C", "#F39C12", "#2ECC71"], ax=ax_p)
             ax_p.set_xlim(0, 1.0)
             for p in ax_p.patches:
                 width = p.get_width()
-                ax_p.annotate(f"{width*100:.1f}%", (width + 0.02, p.get_y() + p.get_height()/2.), ha="left", va="center", fontsize=9, fontweight="bold")
+                ax_p.annotate(f"{width*100:.1f}%", (width + 0.02, p.get_y() + p.get_height()/2.), ha="left", va="center", fontsize=8.5, fontweight="bold")
             fig_p.tight_layout()
             st.pyplot(fig_p)
             plt.close(fig_p)
 
             st.markdown("---")
 
-            # Tarjeta de Churn y Cluster
+            # 2 & 3. Tarjetas de Churn y Cluster
             col_c1, col_c2 = st.columns(2)
             
             with col_c1:
-                st.subheader("2. Riesgo de Churn (Abandono)")
+                st.markdown("#### 2. Riesgo de Churn (Abandono)")
                 c_risk = churn_data["churn_risk"]
                 c_prob = churn_data["churn_probability"] * 100
-                r_lbl = churn_data["risk_level"]
                 
                 if c_risk == 1:
                     st.error(f"Alto Riesgo de Churn ({c_prob:.1f}%)")
-                    st.markdown("Recomendación: Activar oferta de retención proactiva.")
+                    st.caption("Acción Sugerida: Activar oferta o beneficio de retención.")
                 else:
-                    st.success(f"Retenido / Bajo Riesgo ({c_prob:.1f}%)")
-                    st.markdown("Jugador estable con baja probabilidad de deserción.")
-                st.caption(f"Motor: `{churn_data['model_used']}`")
+                    st.success(f"Jugador Retenido ({c_prob:.1f}%)")
+                    st.caption("Acción Sugerida: Mantener experiencia actual.")
+                st.caption(f"Modelo: `{churn_data['model_used']}`")
 
             with col_c2:
-                st.subheader("3. Clúster Comercial (K-Means)")
+                st.markdown("#### 3. Clúster Comercial (K-Means)")
                 cid = cluster_data["cluster_id"]
                 cdesc = cluster_data["cluster_description"]
-                st.info(f"Clúster ID: {cid}")
+                st.info(f"Clúster Asignado: ID {cid}")
                 st.write(cdesc)
 
             st.caption(f"Fuente de Inferencia: {res.get('source', 'Local')}")
         else:
-            st.info("Haga clic en 'Generar Predicción Completa' o seleccione un perfil predefinido para ver los resultados.")
+            st.info("Haga clic en 'Generar Evaluación Multimodelo Completa' o seleccione un perfil predefinido para ejecutar la inferencia de las 3 tareas.")
 
 # -----------------------------------------------------------------------------
 # TAB 2: Dashboard de Métricas del Proyecto
 # -----------------------------------------------------------------------------
 with tab_dash:
-    st.markdown("### Resumen Cuantitativo de Rendimiento de Modelos")
+    st.markdown("### Resumen Cuantitativo de Rendimiento de Todos los Modelos")
+    st.write("En el proyecto se entrenaron y evaluaron comparativamente **8 modelos supervisados** y **1 modelo no supervisado**:")
+    
     metrics = get_metrics_summary()
     
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Keras DL Accuracy (Engagement)", "91.94%", delta="+0.26% vs XGBoost")
-    m2.metric("XGBoost ROC-AUC (Churn)", "94.84%", delta="SMOTE Balanceado")
+    m1.metric("Keras DL Accuracy (Engagement)", "91.94%", delta="Ganador Engagement")
+    m2.metric("XGBoost ROC-AUC (Churn)", "94.84%", delta="Ganador Churn (SMOTE)")
     m3.metric("K-Means Coef. Silueta", "0.1503", delta="k=2 Clústeres")
     m4.metric("Latencia Media API REST", "15.64 ms", delta="p95: 18.66 ms")
     
     st.markdown("---")
-    st.markdown("#### Comparativa de Modelos de Clasificación de Engagement")
-    
+    st.markdown("#### 1. Comparativa de Modelos de Clasificación de Engagement (4 Algoritmos)")
     eng_m = metrics.get("engagement_models", {})
     if eng_m:
-        df_eng_m = pd.DataFrame(eng_m).T.reset_index().rename(columns={"index": "Modelo"})
+        df_eng_m = pd.DataFrame(eng_m).T.reset_index().rename(columns={"index": "Modelo / Algoritmo"})
         st.dataframe(df_eng_m, use_container_width=True)
 
     st.markdown("---")
-    st.markdown("#### Comparativa de Modelos de Clasificación de Churn")
+    st.markdown("#### 2. Comparativa de Modelos de Clasificación de Churn (4 Algoritmos + SMOTE)")
     churn_m = metrics.get("churn_models", {})
     if churn_m:
-        df_churn_m = pd.DataFrame(churn_m).T.reset_index().rename(columns={"index": "Modelo"})
+        df_churn_m = pd.DataFrame(churn_m).T.reset_index().rename(columns={"index": "Modelo / Algoritmo"})
         st.dataframe(df_churn_m, use_container_width=True)
 
 # -----------------------------------------------------------------------------
@@ -246,8 +260,8 @@ with tab_dash:
 with tab_xai:
     st.markdown("### Explicabilidad del Modelo (XAI - Feature Importance)")
     st.write(
-        "El análisis de importancia relativa de características (Permutation Feature Importance) permite entender "
-        "las variables de mayor peso en las decisiones predictivas del sistema:"
+        "El análisis de importancia relativa de características (Permutation Feature Importance) demuestra "
+        "qué variables influyen más en las decisiones predictivas del sistema:"
     )
     
     feat_names = [
@@ -280,6 +294,6 @@ with tab_about:
         "**Integrantes:** Junior Cantor (Líder), Alan van Grieken, Santiago Veloza, Julián Castañeda, Juan Jimenez  \n"
         "**Empresa Beneficiaria:** Colombia Games SAS  \n"
         "**Nivel TRL:** TRL 6 (Prototipo Validado en Entorno Relevante)  \n\n"
-        "Esta plataforma web permite interactuar con el pipeline completo de IA, evaluando perfiles sintéticos o reales de jugadores "
+        "Esta plataforma web permite interactuar con los 8 modelos entrenados, evaluando perfiles sintéticos de jugadores "
         "y demostrando el cumplimiento estricto de las directrices del programa."
     )

@@ -91,9 +91,13 @@ def load_local_models():
             _local_models_cache["churn_xgb"] = joblib.load(os.path.join(MODELS_DIR, "churn_model.joblib"))
             _local_models_cache["kmeans"] = joblib.load(os.path.join(MODELS_DIR, "kmeans_model.joblib"))
             
-            keras_path = os.path.join(MODELS_DIR, "keras_engagement_model.keras")
-            if os.path.exists(keras_path):
-                _local_models_cache["engagement_keras"] = tf.keras.models.load_model(keras_path, compile=False)
+            keras_eng_path = os.path.join(MODELS_DIR, "keras_engagement_model.keras")
+            if os.path.exists(keras_eng_path):
+                _local_models_cache["engagement_keras"] = tf.keras.models.load_model(keras_eng_path, compile=False)
+
+            keras_churn_path = os.path.join(MODELS_DIR, "keras_churn_model.keras")
+            if os.path.exists(keras_churn_path):
+                _local_models_cache["churn_keras"] = tf.keras.models.load_model(keras_churn_path, compile=False)
         except Exception as e:
             print(f"Error cargando fallback local: {e}")
     return _local_models_cache
@@ -106,17 +110,23 @@ def check_api_health() -> bool:
     except Exception:
         return False
 
-def predict_player_data(player_dict: dict) -> dict:
+def predict_player_data(player_dict: dict, eng_engine: str = "keras", churn_engine: str = "xgboost") -> dict:
     """
     Envía los datos del jugador a la API REST FastAPI o ejecuta fallback local.
     """
     if check_api_health():
         try:
-            res = requests.post(f"{API_URL}/predict/all", json=player_dict, timeout=3.0)
-            if res.status_code == 200:
-                data = res.json()
-                data["source"] = "API REST FastAPI (http://127.0.0.1:8000)"
-                return data
+            res_eng = requests.post(f"{API_URL}/predict/engagement?engine={eng_engine}", json=player_dict, timeout=3.0)
+            res_churn = requests.post(f"{API_URL}/predict/churn?engine={churn_engine}", json=player_dict, timeout=3.0)
+            res_cluster = requests.post(f"{API_URL}/predict/cluster", json=player_dict, timeout=3.0)
+            
+            if res_eng.status_code == 200 and res_churn.status_code == 200 and res_cluster.status_code == 200:
+                return {
+                    "engagement": res_eng.json(),
+                    "churn": res_churn.json(),
+                    "cluster": res_cluster.json(),
+                    "source": "API REST FastAPI (http://127.0.0.1:8000)"
+                }
         except Exception as e:
             print(f"Error llamando API REST: {e}")
 
@@ -129,8 +139,8 @@ def predict_player_data(player_dict: dict) -> dict:
     df = pd.DataFrame([player_dict])
     X_proc = preprocessor.transform(df)
 
-    # Engagement Keras DL o XGBoost
-    if "engagement_keras" in models:
+    # 1. Engagement (Keras DL vs XGBoost)
+    if eng_engine == "keras" and "engagement_keras" in models:
         k_probs = models["engagement_keras"](X_proc, training=False).numpy()[0]
         eng_idx = int(np.argmax(k_probs))
         eng_probs = {ENGAGEMENT_REV_MAP[i]: float(p) for i, p in enumerate(k_probs)}
@@ -144,12 +154,18 @@ def predict_player_data(player_dict: dict) -> dict:
 
     eng_label = ENGAGEMENT_REV_MAP.get(eng_idx, "Unknown")
 
-    # Churn XGBoost
-    churn_model = models["churn_xgb"]
-    c_pred = int(churn_model.predict(X_proc)[0])
-    c_prob = float(churn_model.predict_proba(X_proc)[0][1])
+    # 2. Churn (XGBoost vs Keras DL)
+    if churn_engine == "keras" and "churn_keras" in models:
+        c_prob = float(models["churn_keras"](X_proc, training=False).numpy().ravel()[0])
+        c_pred = 1 if c_prob >= 0.5 else 0
+        churn_model_used = "Keras Deep Neural Network (Sequential MLP)"
+    else:
+        churn_model = models["churn_xgb"]
+        c_pred = int(churn_model.predict(X_proc)[0])
+        c_prob = float(churn_model.predict_proba(X_proc)[0][1])
+        churn_model_used = "XGBoost Classifier + SMOTE"
 
-    # Cluster K-Means
+    # 3. Cluster K-Means
     km_model = models["kmeans"]
     cluster_id = int(km_model.predict(X_proc)[0])
     cluster_desc = (
@@ -168,7 +184,7 @@ def predict_player_data(player_dict: dict) -> dict:
             "churn_risk": c_pred,
             "churn_probability": c_prob,
             "risk_level": "Alto" if c_pred == 1 else "Bajo",
-            "model_used": "XGBoost Classifier + SMOTE"
+            "model_used": churn_model_used
         },
         "cluster": {
             "cluster_id": cluster_id,
