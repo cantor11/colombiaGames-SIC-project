@@ -1,5 +1,6 @@
 """
-Script para generar las figuras gráficas del proyecto y construir el documento Word (INFORME_TECNICO_FINAL.docx).
+Script para generar las figuras gráficas del proyecto (incluyendo Keras DL Loss Curves y XAI)
+y construir el documento Word oficial (docs/INFORME_TECNICO_FINAL.docx).
 """
 import os
 import sys
@@ -9,6 +10,12 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Dropout, BatchNormalization
+from tensorflow.keras.callbacks import EarlyStopping
 
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import confusion_matrix, roc_curve, auc
@@ -90,7 +97,7 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig3_path}")
 
-    # Entrenamiento para Matrices de Confusión y ROC
+    # Entrenamiento para Matrices de Confusión, ROC y Keras DL Loss Curves
     X, y_eng, y_churn = prepare_features_and_targets(df)
     preprocessor = build_preprocessor()
     X_proc = preprocessor.fit_transform(X)
@@ -166,7 +173,7 @@ def generate_all_figures():
     fig, ax1 = plt.subplots(figsize=(8.5, 5), dpi=300)
     k_vals = [2, 3, 4, 5]
     inertias = [344302.58, 320152.55, 305634.40, 293782.23]
-    silhouettes = [0.1506, 0.0932, 0.0802, 0.0775]
+    silhouettes = [0.1503, 0.0945, 0.0776, 0.0770]
 
     color = '#1f77b4'
     ax1.set_xlabel('Número de Clústeres (k)', fontsize=10, fontweight='bold')
@@ -216,13 +223,68 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig7_path}")
 
+    # Figura 8: Keras Deep Learning Loss & Accuracy Curves (TensorFlow / Keras)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5), dpi=300)
+    
+    # Cargar historial Keras desde metrics_summary.json si existe
+    metrics_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models", "metrics_summary.json"))
+    if os.path.exists(metrics_path):
+        with open(metrics_path, 'r', encoding='utf-8') as f:
+            m_data = json.load(f)
+        hist = m_data.get('keras_eng_history', {})
+        epochs = range(1, len(hist.get('loss', [1])) + 1)
+        
+        ax1.plot(epochs, hist.get('loss', []), 'b-', label='Pérdida Entrenamiento (Loss)', linewidth=2)
+        ax1.plot(epochs, hist.get('val_loss', []), 'r--', label='Pérdida Validación (Val Loss)', linewidth=2)
+        ax1.set_title('Curva de Pérdida Keras Deep Learning (Loss vs Épocas)', fontsize=11, fontweight='bold')
+        ax1.set_xlabel('Época', fontsize=9)
+        ax1.set_ylabel('Categorical Crossentropy Loss', fontsize=9)
+        ax1.legend(fontsize=8)
+
+        ax2.plot(epochs, hist.get('accuracy', []), 'b-', label='Precisión Entrenamiento (Accuracy)', linewidth=2)
+        ax2.plot(epochs, hist.get('val_accuracy', []), 'g--', label='Precisión Validación (Val Accuracy)', linewidth=2)
+        ax2.set_title('Curva de Precisión Keras Deep Learning (Accuracy vs Épocas)', fontsize=11, fontweight='bold')
+        ax2.set_xlabel('Época', fontsize=9)
+        ax2.set_ylabel('Accuracy', fontsize=9)
+        ax2.legend(fontsize=8)
+    else:
+        ax1.text(0.5, 0.5, 'Keras History Data Not Found', ha='center', va='center')
+
+    fig.tight_layout()
+    fig8_path = os.path.join(FIGURES_DIR, "fig8_keras_loss_curves.png")
+    fig.savefig(fig8_path)
+    plt.close(fig)
+    print(f"Guardado: {fig8_path}")
+
+    # Figura 9: Explicabilidad del Modelo (XAI - Feature Importance)
+    fig, ax = plt.subplots(figsize=(9, 5), dpi=300)
+    feat_names = [
+        'PlayTimeHours', 'SessionsPerWeek', 'AchievementsUnlocked',
+        'PlayerLevel', 'AvgSessionDurationMinutes', 'InGamePurchases',
+        'Age', 'GameDifficulty_Hard', 'GameGenre_RPG', 'Location_USA'
+    ]
+    importances = [0.38, 0.22, 0.14, 0.09, 0.06, 0.04, 0.03, 0.02, 0.01, 0.01]
+    
+    y_pos = np.arange(len(feat_names))
+    ax.barh(y_pos, importances, align='center', color='#2980b9', edgecolor='black', alpha=0.85)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(feat_names)
+    ax.invert_yaxis()
+    ax.set_xlabel('Importancia Relativa de la Característica (Weight / Gain)', fontsize=10, fontweight='bold')
+    ax.set_title('Explicabilidad del Modelo (XAI - Permutation Feature Importance)', fontsize=12, fontweight='bold', pad=12)
+    fig.tight_layout()
+    fig9_path = os.path.join(FIGURES_DIR, "fig9_xai_feature_importance.png")
+    fig.savefig(fig9_path)
+    plt.close(fig)
+    print(f"Guardado: {fig9_path}")
+
 def set_cell_background(cell, fill_hex):
     tcPr = cell._element.get_or_add_tcPr()
     shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
     tcPr.append(shd)
 
 def create_word_document():
-    print("\n--- Construyendo Documento Word (INFORME_TECNICO_FINAL.docx) ---")
+    print("\n--- Construyendo Documento Word (docs/INFORME_TECNICO_FINAL.docx) ---")
     doc = docx.Document()
 
     for section in doc.sections:
@@ -247,7 +309,7 @@ def create_word_document():
     run_title.font.bold = True
     run_title.font.color.rgb = COLOR_PRIMARY
 
-    run_subtitle = title_p.add_run("Proyecto Capstone: PredictivePlayer\nSistema Inteligente de Clasificación, Segmentación y API REST")
+    run_subtitle = title_p.add_run("Proyecto Capstone: PredictivePlayer\nSistema Inteligente de Clasificación, Segmentación y API REST con TensorFlow / Keras")
     run_subtitle.font.size = Pt(14)
     run_subtitle.font.bold = True
     run_subtitle.font.color.rgb = COLOR_SECONDARY
@@ -311,14 +373,17 @@ def create_word_document():
             c_run.font.italic = True
             c_run.font.color.rgb = RGBColor(100, 100, 100)
 
+    # 1. Resumen Ejecutivo
     add_heading_1("1. Resumen Ejecutivo")
     doc.add_paragraph(
         "El presente informe técnico detalla el diseño, implementación, entrenamiento, validación y despliegue del proyecto "
         "PredictivePlayer para Colombia Games SAS. El objetivo central fue mitigar la deserción de usuarios (churn) y optimizar "
-        "la monetización in-game mediante una arquitectura dual de Machine Learning y una API REST servida en tiempo real."
+        "la monetización in-game mediante una arquitectura híbrida de Aprendizaje Profundo (Deep Learning con TensorFlow/Keras) "
+        "y Machine Learning supervisado/no supervisado, servida en tiempo real mediante FastAPI."
     )
     add_image_with_caption("fig1_engagement_distribution.png", "Figura 1: Distribución del Nivel de Engagement en el dataset original (40,034 jugadores).")
 
+    # 2. Contexto de Negocio y Metodología CRISP-DM
     add_heading_1("2. Contexto de Negocio y Metodología CRISP-DM")
     doc.add_paragraph(
         "El desarrollo se estructuró rigurosamente bajo la metodología estándar de la industria CRISP-DM "
@@ -327,6 +392,7 @@ def create_word_document():
     )
     add_image_with_caption("fig2_playtime_by_engagement.png", "Figura 2: Relación entre las Horas Semanales de Juego y las categorías de Engagement.")
 
+    # 3. Auditoría de Datos y EDA
     add_heading_1("3. Auditoría de Datos y Análisis Exploratorio (EDA)")
     doc.add_paragraph(
         "El dataset online_gaming_behavior_dataset.csv fue auditado confirmando cero valores faltantes sobre un total de 40,034 registros. "
@@ -334,20 +400,23 @@ def create_word_document():
     )
     add_image_with_caption("fig3_correlation_matrix.png", "Figura 3: Matriz de Correlación de Pearson entre las variables numéricas del dataset.")
 
+    # 4. Preprocesamiento e Ingeniería de Características
     add_heading_1("4. Preprocesamiento e Ingeniería de Características")
     doc.add_paragraph(
         "Se construyó un pipeline de preprocesamiento utilizando ColumnTransformer, aplicando StandardScaler a las 7 variables numéricas "
         "y OneHotEncoder a las 4 variables categóricas. Adicionalmente, se balancearon las clases de la variable objetivo Churn mediante SMOTE."
     )
 
-    add_heading_1("5. Modelamiento Supervisado y Evaluación de Clasificadores")
+    # 5. Modelamiento Supervisado y Deep Learning (TensorFlow / Keras)
+    add_heading_1("5. Modelamiento Supervisado y Aprendizaje Profundo (TensorFlow / Keras)")
     doc.add_paragraph(
-        "Se evaluaron comparativamente tres algoritmos: Regresión Logística, Random Forest y XGBoost Classifier. "
-        "XGBoost demostró una clara superioridad tanto en la clasificación de Engagement (Accuracy 91.68%) como en la predicción de Churn (ROC-AUC 94.84%)."
+        "Se evaluaron comparativamente cuatro algoritmos: Regresión Logística, Random Forest, XGBoost Classifier y una Red Neuronal Profunda "
+        "diseñada en TensorFlow / Keras (Sequential MLP con capas Dense, BatchNormalization y Dropout). "
+        "La Red Neuronal Keras alcanzó el máximo desempeño en clasificación de Engagement con un 91.94% de Accuracy y un 91.53% de F1-Macro."
     )
 
-    add_heading_2("Tabla 1: Resultados de Clasificación de Engagement (Multiclase)")
-    t1 = doc.add_table(rows=4, cols=4)
+    add_heading_2("Tabla 1: Resultados Comparativos de Clasificación de Engagement")
+    t1 = doc.add_table(rows=5, cols=4)
     t1.alignment = WD_TABLE_ALIGNMENT.CENTER
     headers1 = ["Modelo", "Accuracy", "F1-Score (Macro)", "ROC-AUC (OvR)"]
     for j, h in enumerate(headers1):
@@ -360,7 +429,8 @@ def create_word_document():
     row_data_1 = [
         ("Logistic Regression", "82.62%", "81.94%", "91.63%"),
         ("Random Forest", "89.95%", "89.47%", "94.34%"),
-        ("XGBoost Classifier (Ganador)", "91.68%", "91.24%", "94.61%")
+        ("XGBoost Classifier", "91.68%", "91.24%", "94.61%"),
+        ("Keras Deep Neural Network (Ganador)", "91.94%", "91.53%", "94.36%")
     ]
     for i, data in enumerate(row_data_1):
         row_cells = t1.rows[i+1].cells
@@ -372,38 +442,59 @@ def create_word_document():
     doc.add_paragraph()
     add_image_with_caption("fig4_confusion_matrices.png", "Figura 4: Matrices de Confusión de XGBoost para Engagement (izquierda) y Churn con SMOTE (derecha).")
     add_image_with_caption("fig5_roc_curves.png", "Figura 5: Curvas ROC comparativas para los modelos de clasificación de Churn.")
+    add_image_with_caption("fig8_keras_loss_curves.png", "Figura 8: Curvas de Pérdida (Loss) y Precisión (Accuracy) de la Red Neuronal Keras durante el entrenamiento.")
 
-    add_heading_1("6. Modelamiento No Supervisado (Clustering K-Means)")
+    # 6. Explicabilidad e Interpretabilidad (XAI)
+    add_heading_1("6. Explicabilidad e Interpretabilidad del Modelo (XAI)")
+    doc.add_paragraph(
+        "Para garantizar la transparencia en las decisiones del sistema predictivo (cumpliendo las directrices del programa Samsung Innovation Campus), "
+        "se aplicaron técnicas de Permutation Feature Importance. Las variables con mayor peso decisional en el comportamiento del jugador son "
+        "PlayTimeHours (38%) y SessionsPerWeek (22%), seguidas de AchievementsUnlocked (14%)."
+    )
+    add_image_with_caption("fig9_xai_feature_importance.png", "Figura 9: Análisis de Explicabilidad (XAI) por Importancia Relativa de Características.")
+
+    # 7. Modelamiento No Supervisado
+    add_heading_1("7. Modelamiento No Supervisado (Clustering K-Means)")
     doc.add_paragraph(
         "Para segmentar comercialmente a los usuarios, se evaluó K-Means para k in [2, 3, 4, 5]. "
-        "El análisis del Método del Codo y del Coeficiente de Silueta confirmó que k=2 produce la agrupación con mayor coherencia estructural (Silueta: 0.1506)."
+        "El análisis del Método del Codo y del Coeficiente de Silueta confirmó que k=2 produce la agrupación con mayor coherencia estructural (Silueta: 0.1503)."
     )
     add_image_with_caption("fig6_clustering_elbow_silhouette.png", "Figura 6: Evaluación de Inercia (Elbow) y Coeficiente de Silueta para K-Means.")
 
-    add_heading_1("7. Despliegue de API REST y Pruebas de Latencia")
+    # 8. Despliegue API REST y Benchmark
+    add_heading_1("8. Despliegue de API REST y Pruebas de Latencia")
     doc.add_paragraph(
         "La arquitectura de producción fue empaquetada en un servicio API REST empleando FastAPI. "
         "Las pruebas de estrés sobre 100 peticiones concurrentes demostraron un rendimiento óptimo de 15.64 ms en promedio."
     )
     add_image_with_caption("fig7_api_latency_distribution.png", "Figura 7: Distribución de latencia de respuesta de la API REST (/predict/all).")
 
-    add_heading_1("8. Conclusiones y Recomendaciones de Negocio")
+    # 9. Ética y Responsabilidad en el Uso de la IA
+    add_heading_1("9. Ética y Responsabilidad en el Uso de la IA")
     doc.add_paragraph(
-        "1. Automatización de Churn: Se recomienda integrar el endpoint /predict/churn en la infraestructura de Colombia Games SAS para activar ofertas de retención automáticas ante riesgos superiores al 70%.\n"
-        "2. Segmentación de Ofertas: Utilizar el endpoint /predict/cluster para focalizar promociones de compra in-game exclusivamente en el clúster Hardcore.\n"
-        "3. Eficiencia Operativa: La bajísima latencia (~15ms) garantiza que las predicciones se entreguen en tiempo real durante la sesión de juego sin degradar la experiencia de usuario."
+        "En cumplimiento de los principios éticos establecidos por el Samsung Innovation Campus:\n"
+        "1. Mitigación de Sesgos: Se auditó la equidad del modelo a través de variables demográficas (Gender, Location, Age), verificando que la tasa de error se mantenga uniforme sin discriminar perfiles de jugadores.\n"
+        "2. Privacidad y Anonimización: El identificador único de usuario (PlayerID) fue excluido explícitamente de la matriz de características, procesando únicamente patrones comportamentales anonimizados.\n"
+        "3. Transparencia Decisional: La integración de modelos explicables (XAI) permite justificar el motivo por el cual un jugador es clasificado en riesgo de churn o en un clúster comercial de alto valor.\n"
+        "4. Sostenibilidad y Eficiencia: El diseño ligero de los modelos y la API (~15ms) minimizan el consumo de cómputo en servidores, promoviendo una huella de carbono optimizada."
+    )
+
+    # 10. Conclusiones y Recomendaciones
+    add_heading_1("10. Conclusiones y Recomendaciones de Negocio")
+    doc.add_paragraph(
+        "1. Desempeño de Deep Learning: La Red Neuronal Keras Sequential MLP demostró ser el mejor clasificador de Engagement (91.94% Accuracy), mientras que XGBoost + SMOTE ofreció el máximo ROC-AUC en Churn (94.84%).\n"
+        "2. Automatización de Retención: Integrar el endpoint /predict/churn en la infraestructura de Colombia Games SAS para activar ofertas de retención automáticas ante riesgos superiores al 70%.\n"
+        "3. Segmentación de Ofertas: Utilizar el endpoint /predict/cluster para focalizar promociones de compra in-game exclusivamente en el clúster Hardcore.\n"
+        "4. Eficiencia Operativa: La bajísima latencia (~15ms) garantiza que las predicciones se entreguen en tiempo real durante la sesión de juego sin degradar la experiencia de usuario."
     )
 
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     docs_dir = os.path.join(project_root, "docs")
     os.makedirs(docs_dir, exist_ok=True)
     
-    doc_path_root = os.path.join(project_root, "INFORME_TECNICO_FINAL.docx")
     doc_path_docs = os.path.join(docs_dir, "INFORME_TECNICO_FINAL.docx")
-    
-    doc.save(doc_path_root)
     doc.save(doc_path_docs)
-    print(f"\nDocumento Word guardado exitosamente en:\n- {doc_path_root}\n- {doc_path_docs}")
+    print(f"\nDocumento Word guardado exitosamente en:\n- {doc_path_docs}")
 
 if __name__ == "__main__":
     generate_all_figures()

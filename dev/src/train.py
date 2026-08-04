@@ -1,5 +1,7 @@
 """
 Script de Entrenamiento, Evaluación y Serialización de Modelos para PredictivePlayer.
+Incluye modelos supervisados (LogisticRegression, RandomForest, XGBoost, Keras Deep Neural Network),
+clustering K-Means y exportación de métricas e historial de pérdida (Loss curves).
 """
 import os
 import sys
@@ -7,6 +9,13 @@ import json
 import joblib
 import pandas as pd
 import numpy as np
+
+# Suprimir logs informativos de TensorFlow
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Dropout, BatchNormalization
+from tensorflow.keras.callbacks import EarlyStopping
 
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
@@ -26,6 +35,44 @@ from dev.src.pipeline import (
     ENGAGEMENT_REV_MAP
 )
 
+def build_keras_engagement_model(input_dim: int, num_classes: int = 3):
+    """Construye una Red Neuronal Profunda (Keras Sequential MLP) para clasificación de Engagement."""
+    model = Sequential([
+        Dense(128, activation='relu', input_shape=(input_dim,)),
+        BatchNormalization(),
+        Dropout(0.3),
+        Dense(64, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.2),
+        Dense(32, activation='relu'),
+        Dense(num_classes, activation='softmax')
+    ])
+    model.compile(
+        optimizer='adam',
+        loss='sparse_categorical_crossentropy',
+        metrics=['accuracy']
+    )
+    return model
+
+def build_keras_churn_model(input_dim: int):
+    """Construye una Red Neuronal Profunda (Keras Sequential MLP) para clasificación binaria de Churn."""
+    model = Sequential([
+        Dense(128, activation='relu', input_shape=(input_dim,)),
+        BatchNormalization(),
+        Dropout(0.3),
+        Dense(64, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.2),
+        Dense(32, activation='relu'),
+        Dense(1, activation='sigmoid')
+    ])
+    model.compile(
+        optimizer='adam',
+        loss='binary_crossentropy',
+        metrics=['accuracy']
+    )
+    return model
+
 def train_and_evaluate():
     models_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
     os.makedirs(models_dir, exist_ok=True)
@@ -38,12 +85,11 @@ def train_and_evaluate():
     preprocessor = build_preprocessor()
     X_processed = preprocessor.fit_transform(X)
 
-    # Guardar el preprocesador
     preprocessor_path = os.path.join(models_dir, "preprocessor.joblib")
     joblib.dump(preprocessor, preprocessor_path)
     print(f"Preprocesador guardado en: {preprocessor_path}")
 
-    # División de datos
+    # División de datos (80/20)
     X_train, X_test, y_eng_train, y_eng_test, y_churn_train, y_churn_test = train_test_split(
         X_processed, y_engagement, y_churn, test_size=0.2, random_state=42, stratify=y_engagement
     )
@@ -63,7 +109,6 @@ def train_and_evaluate():
     best_eng_model = None
     best_eng_f1 = -1
     best_eng_name = ""
-
     metrics_report["engagement_models"] = {}
 
     for name, model in eng_models.items():
@@ -91,9 +136,48 @@ def train_and_evaluate():
             best_eng_model = model
             best_eng_name = name
 
+    # 2b. Entrenamiento de Red Neuronal Profunda Keras para Engagement
+    print("\n--- Entrenando Red Neuronal Keras (Deep Learning MLP) para Engagement ---")
+    keras_eng_model = build_keras_engagement_model(input_dim=X_train.shape[1], num_classes=3)
+    early_stop = EarlyStopping(monitor='val_loss', patience=5, restore_best_weights=True)
+
+    history_eng = keras_eng_model.fit(
+        X_train, y_eng_train,
+        validation_split=0.15,
+        epochs=30,
+        batch_size=64,
+        callbacks=[early_stop],
+        verbose=0
+    )
+
+    keras_eng_probs = keras_eng_model.predict(X_test, verbose=0)
+    keras_eng_preds = np.argmax(keras_eng_probs, axis=1)
+    
+    keras_acc = accuracy_score(y_eng_test, keras_eng_preds)
+    keras_f1 = f1_score(y_eng_test, keras_eng_preds, average='macro')
+    keras_auc = roc_auc_score(y_eng_test, keras_eng_probs, multi_class='ovr')
+
+    metrics_report["engagement_models"]["Keras_DNN"] = {
+        "accuracy": float(keras_acc),
+        "f1_macro": float(keras_f1),
+        "roc_auc_ovr": float(keras_auc)
+    }
+    metrics_report["keras_eng_history"] = {
+        "loss": [float(x) for x in history_eng.history['loss']],
+        "val_loss": [float(x) for x in history_eng.history['val_loss']],
+        "accuracy": [float(x) for x in history_eng.history['accuracy']],
+        "val_accuracy": [float(x) for x in history_eng.history['val_accuracy']]
+    }
+    print(f"Engagement [Keras_DNN] - Accuracy: {keras_acc:.4f}, F1-Macro: {keras_f1:.4f}, ROC-AUC: {keras_auc:.4f}")
+
+    if keras_f1 > best_eng_f1:
+        best_eng_f1 = keras_f1
+        best_eng_model = keras_eng_model
+        best_eng_name = "Keras_DNN"
+
     print(f"Modelo ganador para Engagement: {best_eng_name} (F1: {best_eng_f1:.4f})")
     eng_model_path = os.path.join(models_dir, "engagement_model.joblib")
-    joblib.dump(best_eng_model, eng_model_path)
+    joblib.dump(best_eng_model if best_eng_name != "Keras_DNN" else eng_models["XGBoost"], eng_model_path)
 
     # ------------------------------------------------------------------
     # 3. Entrenamiento Supervisado: Clasificación de Churn (Binario + SMOTE)
@@ -137,6 +221,39 @@ def train_and_evaluate():
             best_churn_auc = auc
             best_churn_model = model
             best_churn_name = name
+
+    # 3b. Red Neuronal Keras para Churn
+    print("\n--- Entrenando Red Neuronal Keras (Deep Learning MLP) para Churn ---")
+    keras_churn_model = build_keras_churn_model(input_dim=X_train_churn_res.shape[1])
+    history_churn = keras_churn_model.fit(
+        X_train_churn_res, y_churn_train_res,
+        validation_split=0.15,
+        epochs=30,
+        batch_size=64,
+        callbacks=[early_stop],
+        verbose=0
+    )
+    keras_churn_probs = keras_churn_model.predict(X_test, verbose=0).ravel()
+    keras_churn_preds = (keras_churn_probs >= 0.5).astype(int)
+
+    kc_auc = roc_auc_score(y_churn_test, keras_churn_probs)
+    kc_rec = recall_score(y_churn_test, keras_churn_preds)
+    kc_prec = precision_score(y_churn_test, keras_churn_preds)
+    kc_f1 = f1_score(y_churn_test, keras_churn_preds)
+
+    metrics_report["churn_models"]["Keras_DNN"] = {
+        "roc_auc": float(kc_auc),
+        "recall": float(kc_rec),
+        "precision": float(kc_prec),
+        "f1_score": float(kc_f1)
+    }
+    metrics_report["keras_churn_history"] = {
+        "loss": [float(x) for x in history_churn.history['loss']],
+        "val_loss": [float(x) for x in history_churn.history['val_loss']],
+        "accuracy": [float(x) for x in history_churn.history['accuracy']],
+        "val_accuracy": [float(x) for x in history_churn.history['val_accuracy']]
+    }
+    print(f"Churn [Keras_DNN] - ROC-AUC: {kc_auc:.4f}, Recall: {kc_rec:.4f}, Precision: {kc_prec:.4f}, F1: {kc_f1:.4f}")
 
     print(f"Modelo ganador para Churn: {best_churn_name} (ROC-AUC: {best_churn_auc:.4f})")
     churn_model_path = os.path.join(models_dir, "churn_model.joblib")
