@@ -217,8 +217,8 @@ def predict_cluster(player: PlayerInput):
         cluster_id = int(model.predict(X_proc)[0])
 
         cluster_descriptions = {
-            0: "Perfil Hardcore / Monetizable: Horas de juego altas, nivel avanzado, alta propensión a compras.",
-            1: "Perfil Casual: Horas de juego bajas a moderadas, menor gasto in-game."
+            0: "Perfil Monetizable / Comprador: Jugador activo que realiza microtransacciones dentro del juego.",
+            1: "Perfil Free-to-Play (F2P): Jugador en modalidad gratuita sin compras in-game registradas."
         }
         desc = cluster_descriptions.get(cluster_id, f"Clúster comercial ID {cluster_id}")
 

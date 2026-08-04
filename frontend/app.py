@@ -243,8 +243,14 @@ with tab_pred:
             st.markdown("#### 3. Clúster Comercial (K-Means)")
             cid = cluster_data["cluster_id"]
             cdesc = cluster_data["cluster_description"]
-            st.info(f"Clúster Asignado: ID {cid}")
+            
+            if cid == 0:
+                st.success("Clúster ID 0: Perfil Monetizable")
+            else:
+                st.info("Clúster ID 1: Perfil Free-to-Play (F2P)")
+                
             st.write(cdesc)
+            st.caption("Nota K-Means: Separación de grupos basada en la propensión monetaria y comportamiento general.")
 
         st.caption(f"Fuente de Inferencia: {res.get('source', 'Local')}")
 

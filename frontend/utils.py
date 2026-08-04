@@ -205,9 +205,9 @@ def predict_player_data(player_dict: dict, eng_engine: str = "keras", churn_engi
     km_model = models["kmeans"]
     cluster_id = int(km_model.predict(X_proc)[0])
     cluster_desc = (
-        "Perfil Hardcore / Monetizable: Horas de juego altas, nivel avanzado, alta propensión a compras."
+        "Perfil Monetizable / Comprador: Jugador activo que realiza microtransacciones dentro del juego."
         if cluster_id == 0 else
-        "Perfil Casual: Horas de juego bajas a moderadas, menor gasto in-game."
+        "Perfil Free-to-Play (F2P): Jugador en modalidad gratuita sin compras in-game registradas."
     )
 
     return {
