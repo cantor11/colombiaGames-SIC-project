@@ -1,5 +1,5 @@
 """
-Pruebas Unitarias para la Verificación de Modelos Serializados y Métricas (dev/models/).
+Pruebas Unitarias para la Verificación de Modelos Serializados y Métricas (models/).
 """
 import pytest
 import os
@@ -8,17 +8,19 @@ import json
 import joblib
 import numpy as np
 
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from dev.src.pipeline import load_data, prepare_features_and_targets
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from src.pipeline import load_data, prepare_features_and_targets
 
-MODELS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
+REPORTS_DIR = os.path.join(PROJECT_ROOT, "reports")
 
 def test_models_exist():
     assert os.path.exists(os.path.join(MODELS_DIR, "preprocessor.joblib"))
     assert os.path.exists(os.path.join(MODELS_DIR, "engagement_model.joblib"))
     assert os.path.exists(os.path.join(MODELS_DIR, "churn_model.joblib"))
     assert os.path.exists(os.path.join(MODELS_DIR, "kmeans_model.joblib"))
-    assert os.path.exists(os.path.join(MODELS_DIR, "metrics_summary.json"))
+    assert os.path.exists(os.path.join(MODELS_DIR, "metrics_summary.json")) or os.path.exists(os.path.join(REPORTS_DIR, "metrics_summary.json"))
 
 def test_models_inference_consistency():
     df = load_data()
@@ -45,7 +47,11 @@ def test_models_inference_consistency():
     assert set(cluster_preds).issubset({0, 1})
 
 def test_metrics_summary_structure():
-    with open(os.path.join(MODELS_DIR, "metrics_summary.json"), "r", encoding="utf-8") as f:
+    metrics_path = os.path.join(MODELS_DIR, "metrics_summary.json")
+    if not os.path.exists(metrics_path):
+        metrics_path = os.path.join(REPORTS_DIR, "metrics_summary.json")
+
+    with open(metrics_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     assert "engagement_models" in data

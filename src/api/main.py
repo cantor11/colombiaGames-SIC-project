@@ -16,16 +16,16 @@ from contextlib import asynccontextmanager
 
 # Permitir importaciones relativas
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from dev.api.schemas import (
+from src.api.schemas import (
     PlayerInput, EngagementPredictionResponse, ChurnPredictionResponse,
     ClusterPredictionResponse, FullPredictionResponse
 )
-from dev.src.pipeline import ENGAGEMENT_REV_MAP
+from src.pipeline import ENGAGEMENT_REV_MAP
 
 models_cache = {}
 
 def get_models_dir():
-    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
+    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "models"))
 
 def load_all_models():
     models_dir = get_models_dir()

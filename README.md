@@ -20,99 +20,58 @@ El proyecto **PredictivePlayer** aborda la problemática estratégica de deserci
 
 ---
 
-## 2. Arquitectura del Sistema
-
-```
-                        +----------------------------------------+
-                        |   Dataset: 40,034 Jugadores (CSV)     |
-                        +----------------------------------------+
-                                           |
-                                           v
-                        +----------------------------------------+
-                        | Pipeline: StandardScaler & OneHotEncoder|
-                        +----------------------------------------+
-                                           |
-                +--------------------------+--------------------------+
-                |                                                     |
-                v                                                     v
-+-------------------------------+                     +-------------------------------+
-| TensorFlow / Keras DL MLP     |                     | Machine Learning & Clustering |
-| - Dense (128, 64, 32, 3/1)    |                     | - XGBoost & Random Forest     |
-| - BatchNormalization          |                     | - SMOTE (Balanceo de Churn)   |
-| - Dropout (0.3/0.2)           |                     | - K-Means (Segmentacion k=2)  |
-+-------------------------------+                     +-------------------------------+
-                |                                                     |
-                +--------------------------+--------------------------+
-                                           |
-                                           v
-                        +----------------------------------------+
-                        |  Microservicio API REST (FastAPI)       |
-                        |  - POST /predict/engagement (Keras/XGB)|
-                        |  - POST /predict/churn (XGB/Keras)     |
-                        |  - POST /predict/cluster (K-Means)     |
-                        |  - POST /predict/all (Evaluación 3-in-1)|
-                        +----------------------------------------+
-                                           |
-                                           v
-                        +----------------------------------------+
-                        |   Interfaz Web Interactiva (Streamlit) |
-                        |   - front/app.py                        |
-                        |   - Inferencia con Perfiles Sinteticos  |
-                        +----------------------------------------+
-```
-
----
-
-## 3. Estructura del Repositorio
+## 2. Estructura Limpia del Repositorio
 
 ```
 colombiaGames-SIC-project/
-├── data/                               # Datasets del proyecto
-│   └── online_gaming_behavior_dataset.csv
+├── data/
+│   └── raw/                            # Dataset original del proyecto
+│       └── online_gaming_behavior_dataset.csv
 ├── docs/                               # Documentación oficial Capstone
-│   └── INFORME_TECNICO_FINAL.docx      # Informe técnico final en formato Word (.docx 1.4 MB)
-├── front/                              # Aplicación Web Interactiva Streamlit
+│   ├── INFORME_TECNICO_FINAL.docx      # Informe técnico final en formato Word (.docx 1.4 MB)
+│   ├── SIC CAPSTONE - Action Plan Formalizado.pdf
+│   └── SIC_AI_Capstone Project_Action Plan.docx.pdf
+├── frontend/                           # Aplicación Web Interactiva Streamlit
 │   ├── app.py                          # Dashboard Web principal
-│   ├── utils.py                        # Perfiles de prueba y conectividad API REST
-│   └── requirements.txt                # Dependencias del frontend
-├── dev/
-│   ├── api/                            # Backend API REST con FastAPI
-│   │   ├── main.py                     # Servidor FastAPI con soporte Keras DL y XGBoost
-│   │   └── schemas.py                  # Modelos Pydantic y metadatos de respuesta
-│   ├── models/                         # Modelos serializados (.keras y .joblib)
-│   │   ├── preprocessor.joblib
-│   │   ├── engagement_model.joblib
-│   │   ├── churn_model.joblib
-│   │   ├── keras_engagement_model.keras
-│   │   ├── keras_churn_model.keras
-│   │   ├── kmeans_model.joblib
-│   │   └── metrics_summary.json
-│   ├── notebooks/                      # Jupyter Notebooks
-│   │   ├── eda_and_modeling.ipynb      # Notebook interactivo con EDA, Keras DL y XAI
-│   │   └── eda_and_modeling_executed.ipynb
-│   ├── reports/                        # Figuras y gráficos generados (9 figuras PNG)
-│   │   └── figures/
-│   ├── results/                        # Resumen de métricas en Markdown
-│   │   └── training_metrics.md
-│   ├── src/                            # Pipeline modular de Python
-│   │   ├── pipeline.py                 # Transformación de datos y codificación
-│   │   └── train.py                    # Script ejecutable de entrenamiento Keras y ML
-│   └── tests/                          # Suite de pruebas automatizadas y estrés (17 tests)
-│       ├── test_api.py                 # Pruebas de endpoints FastAPI
-│       ├── test_front.py               # Pruebas del módulo frontend Streamlit
-│       ├── test_models.py              # Pruebas de inferencia de modelos .keras y .joblib
-│       ├── test_pipeline.py            # Pruebas de transformación de características
-│       └── stress_test.py              # Benchmark de latencia (100 peticiones)
+│   └── utils.py                        # Perfiles de prueba y conectividad API REST
+├── models/                             # Modelos serializados (.keras y .joblib)
+│   ├── preprocessor.joblib
+│   ├── engagement_model.joblib
+│   ├── churn_model.joblib
+│   ├── keras_engagement_model.keras
+│   ├── keras_churn_model.keras
+│   ├── kmeans_model.joblib
+│   └── metrics_summary.json
+├── notebooks/                          # Jupyter Notebooks de análisis exploratorio
+│   ├── eda_and_modeling.ipynb
+│   └── eda_and_modeling_executed.ipynb
+├── reports/                            # Gráficas y reportes de métricas
+│   ├── figures/                        # 9 Figuras PNG explicativas
+│   ├── metrics_summary.json
+│   └── training_metrics.md
+├── src/                                # Código Fuente Modular
+│   ├── api/                            # Servicio API REST FastAPI
+│   │   ├── main.py                     # Servidor FastAPI (Keras DL y XGBoost)
+│   │   └── schemas.py                  # Modelos Pydantic y metadatos
+│   ├── pipeline.py                     # Carga y transformación de datos
+│   └── train.py                        # Script ejecutable de entrenamiento Keras y ML
+├── tests/                              # Suite de Pruebas Automatizadas en la Raíz
+│   ├── test_api.py                     # Pruebas de endpoints FastAPI
+│   ├── test_front.py                   # Pruebas del módulo frontend Streamlit
+│   ├── test_models.py                  # Pruebas de inferencia de modelos
+│   ├── test_pipeline.py                # Pruebas de transformación de características
+│   └── stress_test.py                  # Benchmark de latencia (100 peticiones)
+├── .gitignore                          # Exclusiones de control de versiones
 ├── INFORME_TECNICO.md                  # Informe técnico alternativo en Markdown
-├── requirements.txt                    # Dependencias del proyecto
-└── README.md                           # Documentación principal
+├── requirements.txt                    # Dependencias centralizadas del proyecto
+└── README.md                           # Guía oficial del repositorio
 ```
 
 ---
 
-## 4. Guía de Instalación y Ejecución
+## 3. Guía de Instalación y Ejecución
 
-### 4.1 Requisitos Previos e Instalación
+### 3.1 Requisitos Previos e Instalación
 
 Instala las dependencias del proyecto:
 
@@ -120,45 +79,45 @@ Instala las dependencias del proyecto:
 pip install -r requirements.txt
 ```
 
-### 4.2 Entrenamiento de Modelos Keras DL y Machine Learning
+### 3.2 Entrenamiento de Modelos Keras DL y Machine Learning
 
-Para re-entrenar todos los modelos desde cero y actualizar los archivos serializados en `dev/models/`:
+Para re-entrenar todos los modelos desde cero y actualizar los archivos serializados en `models/`:
 
 ```bash
-python dev/src/train.py
+python src/train.py
 ```
 
-### 4.3 Iniciar la Aplicación Web (Streamlit Frontend)
+### 3.3 Iniciar la Aplicación Web (Frontend Streamlit)
 
-Para lanzar el portal web interactivo:
+Para lanzar la interfaz gráfica web interactiva:
 
 ```bash
-streamlit run front/app.py
+streamlit run frontend/app.py
 ```
 
 Accede a la interfaz desde tu navegador: `http://localhost:8501`
 
-### 4.4 Iniciar la API REST en Producción (Backend FastAPI)
+### 3.4 Iniciar el Backend API REST (FastAPI)
 
-Inicia el servidor Uvicorn:
+Para desplegar el servicio de microservicios:
 
 ```bash
-uvicorn dev.api.main:app --reload --port 8000
+uvicorn src.api.main:app --reload --port 8000
 ```
 
 - **Swagger UI**: `http://127.0.0.1:8000/docs`
 - **ReDoc**: `http://127.0.0.1:8000/redoc`
 
-### 4.5 Ejecutar la Suite de Pruebas y Benchmark de Latencia
+### 3.5 Ejecutar la Suite de Pruebas y Benchmark de Latencia
 
 Para ejecutar las 17 pruebas unitarias e integrales:
 
 ```bash
-pytest dev/tests/
+pytest tests/
 ```
 
-Para realizar la prueba de carga y benchmark de latencia:
+Para realizar el benchmark de latencia:
 
 ```bash
-python dev/tests/stress_test.py
+python tests/stress_test.py
 ```

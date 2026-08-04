@@ -19,8 +19,11 @@ st.set_page_config(
 )
 
 # Permitir importaciones relativas
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from front.utils import (
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.append(PROJECT_ROOT)
+
+from frontend.utils import (
     PRESET_PROFILES, check_api_health, predict_player_data, get_metrics_summary
 )
 

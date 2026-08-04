@@ -1,12 +1,12 @@
 """
-Pruebas Unitarias para el Módulo Frontend Streamlit (front/utils.py).
+Pruebas Unitarias para el Módulo Frontend Streamlit (frontend/utils.py).
 """
 import pytest
 import os
 import sys
 
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from front.utils import PRESET_PROFILES, predict_player_data, check_api_health, get_metrics_summary
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from frontend.utils import PRESET_PROFILES, predict_player_data, check_api_health, get_metrics_summary
 
 def test_preset_profiles_structure():
     assert "Jugador Casual" in PRESET_PROFILES

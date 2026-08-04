@@ -29,8 +29,8 @@ from sklearn.metrics import (
 from imblearn.over_sampling import SMOTE
 
 # Permitir importaciones relativas
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from dev.src.pipeline import (
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from src.pipeline import (
     load_data, build_preprocessor, prepare_features_and_targets,
     ENGAGEMENT_REV_MAP
 )
@@ -76,8 +76,11 @@ def build_keras_churn_model(input_dim: int):
     return model
 
 def train_and_evaluate():
-    models_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    models_dir = os.path.join(project_root, "models")
+    reports_dir = os.path.join(project_root, "reports")
     os.makedirs(models_dir, exist_ok=True)
+    os.makedirs(reports_dir, exist_ok=True)
 
     print("Cargando dataset...")
     df = load_data()
@@ -172,12 +175,10 @@ def train_and_evaluate():
     }
     print(f"Engagement [Keras_DNN] - Accuracy: {keras_acc:.4f}, F1-Macro: {keras_f1:.4f}, ROC-AUC: {keras_auc:.4f}")
 
-    # Guardar modelo Keras formalmente como .keras
     keras_eng_path = os.path.join(models_dir, "keras_engagement_model.keras")
     keras_eng_model.save(keras_eng_path)
     print(f"Modelo Keras de Engagement guardado en: {keras_eng_path}")
 
-    # Guardar modelo XGBoost alternativo en joblib
     eng_model_path = os.path.join(models_dir, "engagement_model.joblib")
     joblib.dump(eng_models["XGBoost"], eng_model_path)
 
@@ -301,11 +302,15 @@ def train_and_evaluate():
         "best_silhouette": float(best_sil)
     }
 
-    metrics_path = os.path.join(models_dir, "metrics_summary.json")
-    with open(metrics_path, "w", encoding="utf-8") as f:
+    metrics_models_path = os.path.join(models_dir, "metrics_summary.json")
+    metrics_reports_path = os.path.join(reports_dir, "metrics_summary.json")
+    
+    with open(metrics_models_path, "w", encoding="utf-8") as f:
+        json.dump(metrics_report, f, indent=4)
+    with open(metrics_reports_path, "w", encoding="utf-8") as f:
         json.dump(metrics_report, f, indent=4)
 
-    print(f"\nResumen de métricas guardado en: {metrics_path}")
+    print(f"\nResumen de métricas guardado en: {metrics_models_path} y {metrics_reports_path}")
     print("Entrenamiento completado exitosamente.")
 
 if __name__ == "__main__":

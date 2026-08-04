@@ -3,9 +3,10 @@
 /INFORME_TECNICO_FINAL.docx
 
 # Scripts de generación excluidos
+src/generate_figures_and_docx.py
 dev/src/generate_figures_and_docx.py
 
-# Python
+# Python & Caches
 __pycache__/
 *.py[cod]
 *$py.class
@@ -26,6 +27,7 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+.pytest_cache/
 
 # Virtual environments
 venv/

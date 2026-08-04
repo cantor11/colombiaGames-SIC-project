@@ -14,12 +14,14 @@ import numpy as np
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 
 API_URL = os.getenv("PREDICTIVEPLAYER_API_URL", "http://127.0.0.1:8000")
-MODELS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "dev", "models"))
-SYS_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if SYS_PATH not in sys.path:
-    sys.path.append(SYS_PATH)
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
+REPORTS_DIR = os.path.join(PROJECT_ROOT, "reports")
 
-from dev.src.pipeline import ENGAGEMENT_REV_MAP
+if PROJECT_ROOT not in sys.path:
+    sys.path.append(PROJECT_ROOT)
+
+from src.pipeline import ENGAGEMENT_REV_MAP
 
 # Perfiles de jugadores predefinidos para pruebas rápidas
 PRESET_PROFILES = {
@@ -176,9 +178,13 @@ def predict_player_data(player_dict: dict) -> dict:
     }
 
 def get_metrics_summary() -> dict:
-    """Carga el resumen de métricas del archivo metrics_summary.json."""
-    metrics_path = os.path.join(MODELS_DIR, "metrics_summary.json")
-    if os.path.exists(metrics_path):
-        with open(metrics_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+    """Carga el resumen de métricas del archivo metrics_summary.json en reports/ o models/."""
+    possible_paths = [
+        os.path.join(REPORTS_DIR, "metrics_summary.json"),
+        os.path.join(MODELS_DIR, "metrics_summary.json")
+    ]
+    for p in possible_paths:
+        if os.path.exists(p):
+            with open(p, "r", encoding="utf-8") as f:
+                return json.load(f)
     return {}
