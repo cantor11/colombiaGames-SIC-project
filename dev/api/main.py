@@ -20,15 +20,26 @@ from dev.src.pipeline import ENGAGEMENT_REV_MAP
 
 models_cache = {}
 
+def get_models_dir():
+    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
+
+def load_all_models():
+    models_dir = get_models_dir()
+    models_cache["preprocessor"] = joblib.load(os.path.join(models_dir, "preprocessor.joblib"))
+    models_cache["engagement"] = joblib.load(os.path.join(models_dir, "engagement_model.joblib"))
+    models_cache["churn"] = joblib.load(os.path.join(models_dir, "churn_model.joblib"))
+    models_cache["kmeans"] = joblib.load(os.path.join(models_dir, "kmeans_model.joblib"))
+
+def get_model(name: str):
+    if name not in models_cache:
+        load_all_models()
+    return models_cache[name]
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Carga los modelos entrenados al iniciar la aplicacion API."""
-    models_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
     try:
-        models_cache["preprocessor"] = joblib.load(os.path.join(models_dir, "preprocessor.joblib"))
-        models_cache["engagement"] = joblib.load(os.path.join(models_dir, "engagement_model.joblib"))
-        models_cache["churn"] = joblib.load(os.path.join(models_dir, "churn_model.joblib"))
-        models_cache["kmeans"] = joblib.load(os.path.join(models_dir, "kmeans_model.joblib"))
+        load_all_models()
         print("Modelos cargados exitosamente en la memoria del servidor.")
     except Exception as e:
         print(f"Error cargando modelos: {str(e)}")
@@ -47,7 +58,7 @@ def transform_input(player: PlayerInput):
     """Transforma un objeto PlayerInput en una matriz preprocesada."""
     data_dict = player.model_dump()
     df = pd.DataFrame([data_dict])
-    preprocessor = models_cache["preprocessor"]
+    preprocessor = get_model("preprocessor")
     return preprocessor.transform(df)
 
 @app.get("/", tags=["Health Check"])
@@ -64,7 +75,7 @@ def predict_engagement(player: PlayerInput):
     """Predice el nivel de engagement (Low, Medium, High) y sus probabilidades."""
     try:
         X_proc = transform_input(player)
-        model = models_cache["engagement"]
+        model = get_model("engagement")
         pred_idx = int(model.predict(X_proc)[0])
         probs = model.predict_proba(X_proc)[0]
 
@@ -88,7 +99,7 @@ def predict_churn(player: PlayerInput):
     """Predice el riesgo de churn (abandono) y la probabilidad del usuario."""
     try:
         X_proc = transform_input(player)
-        model = models_cache["churn"]
+        model = get_model("churn")
         pred_churn = int(model.predict(X_proc)[0])
         prob_churn = float(model.predict_proba(X_proc)[0][1])
 
@@ -110,7 +121,7 @@ def predict_cluster(player: PlayerInput):
     """Asigna al jugador a un clúster comercial psicográfico basado en su perfil de juego."""
     try:
         X_proc = transform_input(player)
-        model = models_cache["kmeans"]
+        model = get_model("kmeans")
         cluster_id = int(model.predict(X_proc)[0])
 
         cluster_descriptions = {
