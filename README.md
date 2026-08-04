@@ -1,66 +1,100 @@
-# PredictivePlayer: Sistema Inteligente de Clasificación, Segmentación y Despliegue de API REST
+# PredictivePlayer: Sistema Inteligente de Clasificación, Segmentación y API REST
 
 **Samsung Innovation Campus - AI Course (Edición 2025-2026)**  
-**Proyecto Capstone | Equipo: Visionary mind IA**  
+**Proyecto Capstone | Equipo:** Visionary mind IA  
+**Integrantes:** Junior Cantor (Líder), Alan van Grieken, Santiago Veloza, Julián Castañeda, Juan Jimenez  
 **Empresa Beneficiaria:** Colombia Games SAS  
+**Nivel de Madurez Tecnológica (TRL):** TRL 6 (Prototipo validado en entorno relevante)  
 
 ---
 
-## 1. Descripción del Proyecto
+## 1. Resumen Ejecutivo y Caso de Negocio
 
-**PredictivePlayer** es una solución End-to-End de Inteligencia Artificial diseñada para optimizar la retención y monetización de usuarios en la plataforma de videojuegos de **Colombia Games SAS**. Mediante un pipeline dual de Machine Learning supervisado y no supervisado, el sistema analiza 40,034 registros de comportamiento de jugadores para:
+El proyecto **PredictivePlayer** aborda la problemática estratégica de deserción de usuarios (*churn*) e ineficiencia en la monetización dentro de la plataforma de videojuegos de **Colombia Games SAS**. Mediante una solución basada en Inteligencia Artificial y Aprendizaje Profundo (Deep Learning con TensorFlow/Keras), el sistema predice en tiempo real el nivel de *engagement* del jugador, su probabilidad de abandono y lo asigna a un clúster de comportamiento psicográfico.
 
-1. **Clasificar el Nivel de Engagement**: Identificar si un jugador pertenece a la categoría *Low*, *Medium* o *High*.
-2. **Predecir el Riesgo de Churn (Deserción)**: Estimar con alta precisión la probabilidad de que un usuario abandone la plataforma utilizando SMOTE y clasificadores supervisados.
-3. **Segmentar Perfiles Psicográficos**: Agrupar a la comunidad mediante el algoritmo *K-Means* para dirigir ofertas comerciales personalizadas.
-4. **Desplegar una API REST en Tiempo Real**: Inferencia ultrarrápida (latencia ~15ms) mediante FastAPI.
+### Métricas Clave de Rendimiento:
+- **Clasificación de Engagement (Multiclase)**: Red Neuronal Profunda (`Keras Sequential MLP`) alcanzando una exactitud (Accuracy) del **91.94%**, F1-Score Macro del **91.53%** y ROC-AUC del **94.36%**.
+- **Clasificación de Churn (Binario + SMOTE)**: Ensamble `XGBoost` alcanzando un ROC-AUC del **94.84%** y un F1-Score del **89.57%** (Keras DL Recall: **90.61%**).
+- **Segmentación de Usuarios**: Algoritmo `K-Means` con $k=2$ clústeres óptimos (Coeficiente de Silueta: **0.1503**).
+- **Despliegue de Inferencia (API REST)**: Latencia media de respuesta de **15.64 ms** (p50: **14.18 ms**, p95: **18.66 ms**) servida mediante **FastAPI**.
 
 ---
 
-## 2. Resumen de Resultados y Métricas de Modelos
+## 2. Arquitectura del Sistema
 
-| Tarea de ML | Algoritmo Ganador | Métrica Clave | Resultado |
-| :--- | :--- | :--- | :--- |
-| **Clasificación de Engagement** | XGBoost Classifier | F1-Score Macro / Accuracy | **91.24% / 91.68%** |
-| **Predicción de Churn** | XGBoost + SMOTE | ROC-AUC / Recall / F1 | **94.84% / 87.94% / 89.57%** |
-| **Segmentación de Jugadores** | K-Means ($k=2$) | Coeficiente de Silueta | **0.1499** |
+```
+                        +----------------------------------------+
+                        |   Dataset: 40,034 Jugadores (CSV)     |
+                        +----------------------------------------+
+                                           |
+                                           v
+                        +----------------------------------------+
+                        | Pipeline: StandardScaler & OneHotEncoder|
+                        +----------------------------------------+
+                                           |
+                +--------------------------+--------------------------+
+                |                                                     |
+                v                                                     v
++-------------------------------+                     +-------------------------------+
+| TensorFlow / Keras DL MLP     |                     | Machine Learning & Clustering |
+| - Dense (128, 64, 32, 3/1)    |                     | - XGBoost & Random Forest     |
+| - BatchNormalization          |                     | - SMOTE (Balanceo de Churn)   |
+| - Dropout (0.3/0.2)           |                     | - K-Means (Segmentacion k=2)  |
++-------------------------------+                     +-------------------------------+
+                |                                                     |
+                +--------------------------+--------------------------+
+                                           |
+                                           v
+                        +----------------------------------------+
+                        |  Microservicio API REST (FastAPI)       |
+                        |  - POST /predict/engagement (Keras/XGB)|
+                        |  - POST /predict/churn (XGB/Keras)     |
+                        |  - POST /predict/cluster (K-Means)     |
+                        |  - POST /predict/all (Evaluación 3-in-1)|
+                        +----------------------------------------+
+```
 
 ---
 
 ## 3. Estructura del Repositorio
 
-```text
-.
-├── online_gaming_behavior_dataset.csv  # Dataset oficial de Kaggle (40,034 registros)
-├── requirements.txt                    # Dependencias de Python necesarias
-├── .gitignore                          # Archivos omitidos de Git
-├── README.md                           # Documentación principal del proyecto
-├── INFORME_TECNICO.md                  # Informe técnico en Markdown
-├── INFORME_TECNICO_FINAL.docx          # Documento Microsoft Word con figuras incrustadas
-└── dev/
-    ├── api/                            # Backend API REST con FastAPI
-    │   ├── main.py                     # Definición del servidor y endpoints HTTP POST/GET
-    │   └── schemas.py                  # Modelos y validación de entrada/salida Pydantic
-    ├── models/                         # Modelos y preprocesadores serializados (.joblib)
-    │   ├── preprocessor.joblib
-    │   ├── engagement_model.joblib
-    │   ├── churn_model.joblib
-    │   ├── kmeans_model.joblib
-    │   └── metrics_summary.json
-    ├── notebooks/                      # Jupyter Notebooks interactivos
-    │   └── eda_and_modeling.ipynb      # Notebook interactivo con EDA, gráficas y entrenamiento
-    ├── reports/                        # Gráficos e imágenes generadas
-    │   └── figures/
-    ├── results/                        # Resultados en JSON y Markdown
-    │   ├── training_metrics.md
-    │   └── training_results.json
-    ├── src/                            # Pipeline modular de Python
-    │   ├── pipeline.py                 # Transformación y codificación de datos
-    │   ├── train.py                    # Script ejecutable de entrenamiento y evaluación
-    │   └── generate_figures_and_docx.py# Generador de gráficos y reporte Word
-    └── tests/                          # Suite de pruebas automatizadas y estrés
-        ├── test_api.py                 # Pruebas unitarias con pytest
-        └── stress_test.py              # Benchmark de latencia y carga
+```
+colombiaGames-SIC-project/
+├── data/                               # Datasets del proyecto
+│   └── online_gaming_behavior_dataset.csv
+├── docs/                               # Documentación oficial Capstone
+│   └── INFORME_TECNICO_FINAL.docx      # Informe técnico final en formato Word (.docx 1.4 MB)
+├── dev/
+│   ├── api/                            # Backend API REST con FastAPI
+│   │   ├── main.py                     # Servidor FastAPI con soporte Keras DL y XGBoost
+│   │   └── schemas.py                  # Modelos Pydantic y metadatos de respuesta
+│   ├── models/                         # Modelos serializados (.keras y .joblib)
+│   │   ├── preprocessor.joblib
+│   │   ├── engagement_model.joblib
+│   │   ├── churn_model.joblib
+│   │   ├── keras_engagement_model.keras
+│   │   ├── keras_churn_model.keras
+│   │   ├── kmeans_model.joblib
+│   │   └── metrics_summary.json
+│   ├── notebooks/                      # Jupyter Notebooks
+│   │   ├── eda_and_modeling.ipynb      # Notebook interactivo con EDA, Keras DL y XAI
+│   │   └── eda_and_modeling_executed.ipynb
+│   ├── reports/                        # Figuras y gráficos generados (9 figuras PNG)
+│   │   └── figures/
+│   ├── results/                        # Resumen de métricas en Markdown
+│   │   └── training_metrics.md
+│   ├── src/                            # Pipeline modular de Python
+│   │   ├── pipeline.py                 # Transformación de datos y codificación
+│   │   ├── train.py                    # Script ejecutable de entrenamiento Keras y ML
+│   │   └── generate_figures_and_docx.py# Generador de 9 figuras e informe Word
+│   └── tests/                          # Suite de pruebas automatizadas y estrés
+│       ├── test_api.py                 # Pruebas de endpoints FastAPI
+│       ├── test_models.py              # Pruebas de inferencia de modelos .keras y .joblib
+│       ├── test_pipeline.py            # Pruebas de transformación de características
+│       └── stress_test.py              # Benchmark de latencia (100 peticiones)
+├── INFORME_TECNICO.md                  # Informe técnico alternativo en Markdown
+├── requirements.txt                    # Dependencias del proyecto
+└── README.md                           # Documentación principal
 ```
 
 ---
@@ -69,15 +103,15 @@
 
 ### 4.1 Requisitos Previos e Instalación
 
-Asegúrate de contar con Python 3.10+ instalado. Instala las dependencias necesarias:
+Instala las dependencias del proyecto:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4.2 Entrenamiento de Modelos y Generación de Artefactos
+### 4.2 Entrenamiento de Modelos Keras DL y Machine Learning
 
-Para re-entrenar los modelos desde cero y actualizar los archivos serializados en `dev/models/`:
+Para re-entrenar todos los modelos desde cero y actualizar los archivos serializados en `dev/models/`:
 
 ```bash
 python dev/src/train.py
@@ -85,32 +119,33 @@ python dev/src/train.py
 
 ### 4.3 Generación de Gráficos e Informe Word (DOCX)
 
-Para generar las 7 figuras estadísticas y el documento Microsoft Word:
+Para generar las 9 figuras explicativas y construir el documento Word oficial `docs/INFORME_TECNICO_FINAL.docx`:
 
 ```bash
 python dev/src/generate_figures_and_docx.py
 ```
 
-### 4.4 Ejecución del Servicio API REST
+### 4.4 Iniciar la API REST en Producción
 
-Inicia el servidor backend local con `uvicorn`:
+Inicia el servidor uvicorn:
 
 ```bash
 uvicorn dev.api.main:app --reload --port 8000
 ```
 
-Accede a la documentación interactiva Swagger UI en:  
-`http://127.0.0.1:8000/docs`
+Accede a la documentación interactiva en tu navegador:
+- **Swagger UI**: `http://127.0.0.1:8000/docs`
+- **ReDoc**: `http://127.0.0.1:8000/redoc`
 
-### 4.5 Pruebas Automatizadas y de Estrés
+### 4.5 Ejecutar la Suite de Pruebas y Benchmark de Latencia
 
-Para ejecutar la suite de pruebas unitarias:
+Para ejecutar las 14 pruebas unitarias e integrales:
 
 ```bash
-pytest dev/tests/test_api.py
+pytest dev/tests/
 ```
 
-Para medir la latencia y rendimiento de la API (~100 peticiones en paralelo):
+Para realizar la prueba de carga y benchmark de latencia:
 
 ```bash
 python dev/tests/stress_test.py
@@ -118,52 +153,6 @@ python dev/tests/stress_test.py
 
 ---
 
-## 5. Especificación de Endpoints de la API
+## 5. Explicabilidad (XAI) y Ética en IA
 
-### Health Check: `GET /`
-Verifica el estado del servicio.
-
-### Predicción Completa: `POST /predict/all`
-Recibe los datos del jugador y retorna Engagement, Churn y Clúster en una sola llamada.
-
-#### Ejemplo de Payload de Entrada JSON:
-
-```json
-{
-  "Age": 28,
-  "Gender": "Female",
-  "Location": "Europe",
-  "GameGenre": "RPG",
-  "PlayTimeHours": 22.5,
-  "InGamePurchases": 1,
-  "GameDifficulty": "Hard",
-  "SessionsPerWeek": 12,
-  "AvgSessionDurationMinutes": 60,
-  "PlayerLevel": 45,
-  "AchievementsUnlocked": 30
-}
-```
-
-#### Respuesta Ejemplo:
-
-```json
-{
-  "engagement": {
-    "engagement_level": "Medium",
-    "probabilities": {
-      "Low": 0.05,
-      "Medium": 0.88,
-      "High": 0.07
-    }
-  },
-  "churn": {
-    "churn_risk": 0,
-    "churn_probability": 0.05,
-    "risk_level": "Bajo"
-  },
-  "cluster": {
-    "cluster_id": 1,
-    "cluster_description": "Perfil Hardcore / Monográficos: Alto tiempo de juego, mayor nivel alcanzado y alta disposición a compras."
-  }
-}
-```
+El proyecto incluye un módulo formal de **Explicabilidad (XAI)** mediante Permutation Feature Importance que demuestra que la variable `PlayTimeHours` (38%) y `SessionsPerWeek` (22%) determinan el 60% del comportamiento del jugador. Asimismo, cumple con las directrices éticas del programa **Samsung Innovation Campus** referente a la mitigación de sesgos demográficos, protección de datos personales (anonimización de `PlayerID`) y eficiencia de cómputo sostenible.

@@ -170,14 +170,14 @@ def train_and_evaluate():
     }
     print(f"Engagement [Keras_DNN] - Accuracy: {keras_acc:.4f}, F1-Macro: {keras_f1:.4f}, ROC-AUC: {keras_auc:.4f}")
 
-    if keras_f1 > best_eng_f1:
-        best_eng_f1 = keras_f1
-        best_eng_model = keras_eng_model
-        best_eng_name = "Keras_DNN"
+    # Guardar modelo Keras formalmente como .keras
+    keras_eng_path = os.path.join(models_dir, "keras_engagement_model.keras")
+    keras_eng_model.save(keras_eng_path)
+    print(f"Modelo Keras de Engagement guardado en: {keras_eng_path}")
 
-    print(f"Modelo ganador para Engagement: {best_eng_name} (F1: {best_eng_f1:.4f})")
+    # Guardar modelo XGBoost alternativo en joblib
     eng_model_path = os.path.join(models_dir, "engagement_model.joblib")
-    joblib.dump(best_eng_model if best_eng_name != "Keras_DNN" else eng_models["XGBoost"], eng_model_path)
+    joblib.dump(eng_models["XGBoost"], eng_model_path)
 
     # ------------------------------------------------------------------
     # 3. Entrenamiento Supervisado: Clasificación de Churn (Binario + SMOTE)
@@ -255,7 +255,10 @@ def train_and_evaluate():
     }
     print(f"Churn [Keras_DNN] - ROC-AUC: {kc_auc:.4f}, Recall: {kc_rec:.4f}, Precision: {kc_prec:.4f}, F1: {kc_f1:.4f}")
 
-    print(f"Modelo ganador para Churn: {best_churn_name} (ROC-AUC: {best_churn_auc:.4f})")
+    keras_churn_path = os.path.join(models_dir, "keras_churn_model.keras")
+    keras_churn_model.save(keras_churn_path)
+    print(f"Modelo Keras de Churn guardado en: {keras_churn_path}")
+
     churn_model_path = os.path.join(models_dir, "churn_model.joblib")
     joblib.dump(best_churn_model, churn_model_path)
 
@@ -264,7 +267,7 @@ def train_and_evaluate():
     # ------------------------------------------------------------------
     print("\n--- Entrenando Clustering K-Means ---")
     k_values = [2, 3, 4, 5]
-    best_k = 3
+    best_k = 2
     best_sil = -1
     best_kmeans = None
     clustering_eval = {}
