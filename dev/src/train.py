@@ -14,7 +14,7 @@ import numpy as np
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 import tensorflow as tf
 from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Dense, Dropout, BatchNormalization
+from tensorflow.keras.layers import Input, Dense, Dropout, BatchNormalization
 from tensorflow.keras.callbacks import EarlyStopping
 
 from sklearn.model_selection import train_test_split
@@ -38,7 +38,8 @@ from dev.src.pipeline import (
 def build_keras_engagement_model(input_dim: int, num_classes: int = 3):
     """Construye una Red Neuronal Profunda (Keras Sequential MLP) para clasificación de Engagement."""
     model = Sequential([
-        Dense(128, activation='relu', input_shape=(input_dim,)),
+        Input(shape=(input_dim,)),
+        Dense(128, activation='relu'),
         BatchNormalization(),
         Dropout(0.3),
         Dense(64, activation='relu'),
@@ -57,7 +58,8 @@ def build_keras_engagement_model(input_dim: int, num_classes: int = 3):
 def build_keras_churn_model(input_dim: int):
     """Construye una Red Neuronal Profunda (Keras Sequential MLP) para clasificación binaria de Churn."""
     model = Sequential([
-        Dense(128, activation='relu', input_shape=(input_dim,)),
+        Input(shape=(input_dim,)),
+        Dense(128, activation='relu'),
         BatchNormalization(),
         Dropout(0.3),
         Dense(64, activation='relu'),

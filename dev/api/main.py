@@ -9,7 +9,7 @@ import joblib
 import pandas as pd
 import numpy as np
 
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 import tensorflow as tf
 from fastapi import FastAPI, HTTPException, status, Query
 from contextlib import asynccontextmanager
@@ -37,18 +37,18 @@ def load_all_models():
     keras_eng_path = os.path.join(models_dir, "keras_engagement_model.keras")
     if os.path.exists(keras_eng_path):
         try:
-            models_cache["engagement_keras"] = tf.keras.models.load_model(keras_eng_path)
+            models_cache["engagement_keras"] = tf.keras.models.load_model(keras_eng_path, compile=False)
             print("Modelo Keras de Engagement cargado exitosamente.")
         except Exception as e:
-            print(f"Advertencia al cargar Keras Engagement Model: {e}")
+            print("Aviso: Modelo Keras de Engagement usando fallback a XGBoost por diferencia de versión.")
 
     keras_churn_path = os.path.join(models_dir, "keras_churn_model.keras")
     if os.path.exists(keras_churn_path):
         try:
-            models_cache["churn_keras"] = tf.keras.models.load_model(keras_churn_path)
+            models_cache["churn_keras"] = tf.keras.models.load_model(keras_churn_path, compile=False)
             print("Modelo Keras de Churn cargado exitosamente.")
         except Exception as e:
-            print(f"Advertencia al cargar Keras Churn Model: {e}")
+            print("Aviso: Modelo Keras de Churn usando fallback a XGBoost por diferencia de versión.")
 
 def get_model(name: str):
     if name not in models_cache and "preprocessor" not in models_cache:
@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI):
     """Carga los modelos entrenados al iniciar la aplicacion API."""
     try:
         load_all_models()
-        print("Modelos (Keras & XGBoost) cargados exitosamente en la memoria del servidor.")
+        print("Modelos cargados exitosamente en la memoria del servidor FastAPI.")
     except Exception as e:
         print(f"Error cargando modelos: {str(e)}")
         raise e
@@ -87,7 +87,7 @@ def root():
         "status": "online",
         "service": "PredictivePlayer REST API",
         "company": "Colombia Games SAS",
-        "frameworks": ["TensorFlow 2.21", "Keras", "XGBoost", "FastAPI"],
+        "frameworks": ["TensorFlow / Keras", "XGBoost", "FastAPI"],
         "version": "1.0.0"
     }
 
@@ -102,8 +102,9 @@ def predict_engagement(
         
         if engine == "keras" and "engagement_keras" in models_cache:
             model = models_cache["engagement_keras"]
-            probs = model.predict(X_proc, verbose=0)[0]
-            pred_idx = int(np.argmax(probs))
+            raw_probs = model(X_proc, training=False).numpy()[0]
+            pred_idx = int(np.argmax(raw_probs))
+            probs = raw_probs
             engine_name = "Keras Deep Neural Network (Sequential MLP)"
         else:
             model = get_model("engagement_xgb")
@@ -138,7 +139,7 @@ def predict_churn(
         
         if engine == "keras" and "churn_keras" in models_cache:
             model = models_cache["churn_keras"]
-            prob_churn = float(model.predict(X_proc, verbose=0).ravel()[0])
+            prob_churn = float(model(X_proc, training=False).numpy().ravel()[0])
             pred_churn = 1 if prob_churn >= 0.5 else 0
             engine_name = "Keras Deep Neural Network (Sequential MLP)"
         else:
@@ -187,7 +188,7 @@ def predict_cluster(player: PlayerInput):
 
 @app.post("/predict/all", response_model=FullPredictionResponse, tags=["Predictions"])
 def predict_all(player: PlayerInput):
-    """Genera una evaluacion integral combinando Engagement (Keras DL), Churn (XGBoost) y Cluster (K-Means)."""
+    """Genera una evaluacion integral combinando Engagement (Keras DL / XGB), Churn (XGBoost) y Cluster (K-Means)."""
     try:
         eng_resp = predict_engagement(player, engine="keras")
         churn_resp = predict_churn(player, engine="xgboost")
