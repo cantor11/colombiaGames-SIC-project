@@ -1,5 +1,5 @@
 """
-Script de Entrenamiento, Evaluacion y Serializacion de Modelos para PredictivePlayer.
+Script de Entrenamiento, Evaluación y Serialización de Modelos para PredictivePlayer.
 """
 import os
 import sys
@@ -8,7 +8,7 @@ import joblib
 import pandas as pd
 import numpy as np
 
-from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from xgboost import XGBClassifier
@@ -27,12 +27,11 @@ from dev.src.pipeline import (
 )
 
 def train_and_evaluate():
-    data_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "online_gaming_behavior_dataset.csv"))
     models_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
     os.makedirs(models_dir, exist_ok=True)
 
-    print(f"Cargando datos desde: {data_path}")
-    df = load_data(data_path)
+    print("Cargando dataset...")
+    df = load_data()
     X, y_engagement, y_churn = prepare_features_and_targets(df)
 
     # 1. Preprocesamiento y Ajuste del Transformador
@@ -44,7 +43,7 @@ def train_and_evaluate():
     joblib.dump(preprocessor, preprocessor_path)
     print(f"Preprocesador guardado en: {preprocessor_path}")
 
-    # Divisió de datos
+    # División de datos
     X_train, X_test, y_eng_train, y_eng_test, y_churn_train, y_churn_test = train_test_split(
         X_processed, y_engagement, y_churn, test_size=0.2, random_state=42, stratify=y_engagement
     )
@@ -52,9 +51,9 @@ def train_and_evaluate():
     metrics_report = {}
 
     # ------------------------------------------------------------------
-    # 2. Entrenamiento Supervisado: Clasificacion de Engagement (Multiclase)
+    # 2. Entrenamiento Supervisado: Clasificación de Engagement (Multiclase)
     # ------------------------------------------------------------------
-    print("\n--- Entrenando Modelos de Clasificacion de Engagement ---")
+    print("\n--- Entrenando Modelos de Clasificación de Engagement ---")
     eng_models = {
         "LogisticRegression": LogisticRegression(max_iter=1000, random_state=42),
         "RandomForest": RandomForestClassifier(n_estimators=100, random_state=42),
@@ -97,13 +96,13 @@ def train_and_evaluate():
     joblib.dump(best_eng_model, eng_model_path)
 
     # ------------------------------------------------------------------
-    # 3. Entrenamiento Supervisado: Clasificacion de Churn (Binario + SMOTE)
+    # 3. Entrenamiento Supervisado: Clasificación de Churn (Binario + SMOTE)
     # ------------------------------------------------------------------
     print("\n--- Aplicando SMOTE para balanceo de Churn ---")
     smote = SMOTE(random_state=42)
     X_train_churn_res, y_churn_train_res = smote.fit_resample(X_train, y_churn_train)
 
-    print("--- Entrenando Modelos de Clasificacion de Churn ---")
+    print("--- Entrenando Modelos de Clasificación de Churn ---")
     churn_models = {
         "LogisticRegression": LogisticRegression(max_iter=1000, random_state=42),
         "RandomForest": RandomForestClassifier(n_estimators=100, random_state=42),
@@ -144,7 +143,7 @@ def train_and_evaluate():
     joblib.dump(best_churn_model, churn_model_path)
 
     # ------------------------------------------------------------------
-    # 4. Entrenamiento No Supervisado: Clustering K-Means (Metodo Codo / Silueta)
+    # 4. Entrenamiento No Supervisado: Clustering K-Means
     # ------------------------------------------------------------------
     print("\n--- Entrenando Clustering K-Means ---")
     k_values = [2, 3, 4, 5]
@@ -153,7 +152,6 @@ def train_and_evaluate():
     best_kmeans = None
     clustering_eval = {}
 
-    # Muestra para calculo rapido de silueta
     sample_idx = np.random.choice(X_processed.shape[0], size=min(5000, X_processed.shape[0]), replace=False)
     X_sample = X_processed[sample_idx]
 
@@ -171,7 +169,7 @@ def train_and_evaluate():
             best_k = k
             best_kmeans = kmeans
 
-    print(f"Cluster optimo seleccionado: k={best_k} (Silueta: {best_sil:.4f})")
+    print(f"Clúster óptimo seleccionado: k={best_k} (Silueta: {best_sil:.4f})")
     kmeans_path = os.path.join(models_dir, "kmeans_model.joblib")
     joblib.dump(best_kmeans, kmeans_path)
 
@@ -181,12 +179,11 @@ def train_and_evaluate():
         "best_silhouette": float(best_sil)
     }
 
-    # Guardar resumen de metricas en JSON
     metrics_path = os.path.join(models_dir, "metrics_summary.json")
     with open(metrics_path, "w", encoding="utf-8") as f:
         json.dump(metrics_report, f, indent=4)
 
-    print(f"\nResumen de metricas guardado en: {metrics_path}")
+    print(f"\nResumen de métricas guardado en: {metrics_path}")
     print("Entrenamiento completado exitosamente.")
 
 if __name__ == "__main__":

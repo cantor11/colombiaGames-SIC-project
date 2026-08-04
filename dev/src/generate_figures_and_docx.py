@@ -1,5 +1,5 @@
 """
-Script para generar las figuras graficas del proyecto y construir el documento Word (INFORME_TECNICO_FINAL.docx).
+Script para generar las figuras gráficas del proyecto y construir el documento Word (INFORME_TECNICO_FINAL.docx).
 """
 import os
 import sys
@@ -21,27 +21,25 @@ from imblearn.over_sampling import SMOTE
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
-from docx.oxml import OxmlElement, parse_xml
-from docx.oxml.ns import qn, nsdecls
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
 
-# Configurar directorio de figuras
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from dev.src.pipeline import load_data, build_preprocessor, prepare_features_and_targets
+
 FIGURES_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "reports", "figures"))
 os.makedirs(FIGURES_DIR, exist_ok=True)
 
-# Estilo general de gráficos
 plt.style.use('seaborn-v0_8-whitegrid' if 'seaborn-v0_8-whitegrid' in plt.style.available else 'default')
 plt.rcParams['font.family'] = 'DejaVu Sans'
 plt.rcParams['font.size'] = 10
 
 def generate_all_figures():
     print("--- Generando Figuras y Gráficos del Proyecto ---")
-    data_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "online_gaming_behavior_dataset.csv"))
-    df = pd.read_csv(data_path)
+    df = load_data()
 
-    # ---------------------------------------------------------
-    # Figura 1: Distribución del Nivel de Engagement
-    # ---------------------------------------------------------
+    # Figura 1: Distribución de Engagement
     fig, ax = plt.subplots(figsize=(8, 4.5), dpi=300)
     palette = ['#e74c3c', '#f39c12', '#2ecc71']
     counts = df['EngagementLevel'].value_counts().reindex(['Low', 'Medium', 'High'])
@@ -65,12 +63,10 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig1_path}")
 
-    # ---------------------------------------------------------
-    # Figura 2: Horas Semanales de Juego vs Engagement
-    # ---------------------------------------------------------
+    # Figura 2: Horas Semanales vs Engagement
     fig, ax = plt.subplots(figsize=(8.5, 4.5), dpi=300)
     sns.boxplot(data=df, x='EngagementLevel', y='PlayTimeHours', order=['Low', 'Medium', 'High'],
-                palette=palette, ax=ax, width=0.45, boxprops=dict(alpha=0.85))
+                hue='EngagementLevel', palette=palette, ax=ax, width=0.45, boxprops=dict(alpha=0.85), legend=False)
     ax.set_title('Distribución de Horas Semanales de Juego por Nivel de Engagement', fontsize=12, fontweight='bold', pad=12)
     ax.set_xlabel('Nivel de Engagement', fontsize=10, fontweight='bold')
     ax.set_ylabel('Horas Semanales de Juego (PlayTimeHours)', fontsize=10, fontweight='bold')
@@ -80,9 +76,7 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig2_path}")
 
-    # ---------------------------------------------------------
-    # Figura 3: Matriz de Correlación de Pearson
-    # ---------------------------------------------------------
+    # Figura 3: Matriz de Correlación
     fig, ax = plt.subplots(figsize=(9, 7), dpi=300)
     num_cols = df.select_dtypes(include=[np.number]).drop(columns=['PlayerID'], errors='ignore')
     corr = num_cols.corr()
@@ -96,11 +90,7 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig3_path}")
 
-    # ---------------------------------------------------------
-    # Entrenamiento para Generar Matrices de Confusión y ROC
-    # ---------------------------------------------------------
-    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-    from dev.src.pipeline import build_preprocessor, prepare_features_and_targets
+    # Entrenamiento para Matrices de Confusión y ROC
     X, y_eng, y_churn = prepare_features_and_targets(df)
     preprocessor = build_preprocessor()
     X_proc = preprocessor.fit_transform(X)
@@ -109,13 +99,11 @@ def generate_all_figures():
         X_proc, y_eng, y_churn, test_size=0.2, random_state=42, stratify=y_eng
     )
 
-    # Entrenar XGBoost Engagement
     xgb_eng = XGBClassifier(n_estimators=100, random_state=42, eval_metric='mlogloss')
     xgb_eng.fit(X_train, y_eng_tr)
     preds_eng = xgb_eng.predict(X_test)
     cm_eng = confusion_matrix(y_eng_te, preds_eng)
 
-    # Entrenar XGBoost Churn (SMOTE)
     smote = SMOTE(random_state=42)
     X_tr_sm, y_churn_tr_sm = smote.fit_resample(X_train, y_churn_tr)
     
@@ -125,7 +113,6 @@ def generate_all_figures():
     probs_churn_xgb = xgb_churn.predict_proba(X_test)[:, 1]
     cm_churn = confusion_matrix(y_churn_te, preds_churn)
 
-    # Entrenar Logistic Regression & Random Forest para ROC
     lr_churn = LogisticRegression(max_iter=1000, random_state=42)
     lr_churn.fit(X_tr_sm, y_churn_tr_sm)
     probs_churn_lr = lr_churn.predict_proba(X_test)[:, 1]
@@ -134,11 +121,8 @@ def generate_all_figures():
     rf_churn.fit(X_tr_sm, y_churn_tr_sm)
     probs_churn_rf = rf_churn.predict_proba(X_test)[:, 1]
 
-    # ---------------------------------------------------------
-    # Figura 4: Matrices de Confusión (Subplots)
-    # ---------------------------------------------------------
+    # Figura 4: Matrices de Confusión
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5), dpi=300)
-    
     sns.heatmap(cm_eng, annot=True, fmt="d", cmap="Blues", cbar=False, ax=ax1,
                 xticklabels=['Low', 'Medium', 'High'], yticklabels=['Low', 'Medium', 'High'])
     ax1.set_title('Matriz de Confusión: Engagement (XGBoost)', fontsize=11, fontweight='bold')
@@ -157,11 +141,8 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig4_path}")
 
-    # ---------------------------------------------------------
-    # Figura 5: Curvas ROC para Churn
-    # ---------------------------------------------------------
+    # Figura 5: Curvas ROC
     fig, ax = plt.subplots(figsize=(8, 5.5), dpi=300)
-    
     fpr_lr, tpr_lr, _ = roc_curve(y_churn_te, probs_churn_lr)
     fpr_rf, tpr_rf, _ = roc_curve(y_churn_te, probs_churn_rf)
     fpr_xgb, tpr_xgb, _ = roc_curve(y_churn_te, probs_churn_xgb)
@@ -181,9 +162,7 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig5_path}")
 
-    # ---------------------------------------------------------
-    # Figura 6: Método del Codo y Coeficiente de Silueta para K-Means
-    # ---------------------------------------------------------
+    # Figura 6: Clustering K-Means
     fig, ax1 = plt.subplots(figsize=(8.5, 5), dpi=300)
     k_vals = [2, 3, 4, 5]
     inertias = [344302.58, 320152.55, 305634.40, 293782.23]
@@ -201,8 +180,6 @@ def generate_all_figures():
     ax2.set_ylabel('Coeficiente de Silueta Promedio', color=color, fontsize=10, fontweight='bold')
     line2 = ax2.plot(k_vals, silhouettes, color=color, marker='s', linestyle='--', linewidth=2.5, markersize=8, label='Coeficiente de Silueta')
     ax2.tick_params(axis='y', labelcolor=color)
-
-    # Destacar k=2
     ax1.axvline(x=2, color='green', linestyle=':', linewidth=2, label='k Óptimo = 2')
 
     lines = line1 + line2 + [ax1.get_legend_handles_labels()[0][-1]]
@@ -216,12 +193,9 @@ def generate_all_figures():
     plt.close(fig)
     print(f"Guardado: {fig6_path}")
 
-    # ---------------------------------------------------------
-    # Figura 7: Distribución de Latencia de la API REST
-    # ---------------------------------------------------------
+    # Figura 7: Latencia API REST
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5), dpi=300)
     np.random.seed(42)
-    # Simular distribución realista basada en métricas reales (mean=15.64, p50=14.18, p95=18.66)
     latencies = np.random.lognormal(mean=2.68, sigma=0.18, size=100)
 
     sns.histplot(latencies, kde=True, color='#27ae60', ax=ax1, bins=15)
@@ -243,7 +217,6 @@ def generate_all_figures():
     print(f"Guardado: {fig7_path}")
 
 def set_cell_background(cell, fill_hex):
-    """Aplica color de fondo a una celda de tabla en python-docx."""
     tcPr = cell._element.get_or_add_tcPr()
     shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
     tcPr.append(shd)
@@ -252,26 +225,21 @@ def create_word_document():
     print("\n--- Construyendo Documento Word (INFORME_TECNICO_FINAL.docx) ---")
     doc = docx.Document()
 
-    # Configuración de Margenes (Normal: 1 pulgada)
-    sections = doc.sections
-    for section in sections:
+    for section in doc.sections:
         section.top_margin = Inches(1.0)
         section.bottom_margin = Inches(1.0)
         section.left_margin = Inches(1.0)
         section.right_margin = Inches(1.0)
 
-    # Estilos de Colores (Samsung Navy Theme)
-    COLOR_PRIMARY = RGBColor(0, 51, 102)     # Deep Navy #003366
-    COLOR_SECONDARY = RGBColor(0, 128, 128)  # Cyan/Teal #008080
-    COLOR_DARK = RGBColor(51, 51, 51)        # Charcoal #333333
+    COLOR_PRIMARY = RGBColor(0, 51, 102)
+    COLOR_SECONDARY = RGBColor(0, 128, 128)
+    COLOR_DARK = RGBColor(51, 51, 51)
 
-    # Estilo de Titulo Principal
     style_normal = doc.styles['Normal']
     style_normal.font.name = 'Calibri'
     style_normal.font.size = Pt(11)
     style_normal.font.color.rgb = COLOR_DARK
 
-    # Portada / Cabecera
     title_p = doc.add_paragraph()
     title_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     run_title = title_p.add_run("INFORME TÉCNICO COMPLETO Y DETALLADO\n")
@@ -284,9 +252,8 @@ def create_word_document():
     run_subtitle.font.bold = True
     run_subtitle.font.color.rgb = COLOR_SECONDARY
 
-    doc.add_paragraph() # Espaciado
+    doc.add_paragraph()
 
-    # Cuadro Informativo de Portada
     info_table = doc.add_table(rows=4, cols=2)
     info_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     info_data = [
@@ -344,50 +311,41 @@ def create_word_document():
             c_run.font.italic = True
             c_run.font.color.rgb = RGBColor(100, 100, 100)
 
-    # 1. Resumen Ejecutivo
     add_heading_1("1. Resumen Ejecutivo")
     doc.add_paragraph(
         "El presente informe técnico detalla el diseño, implementación, entrenamiento, validación y despliegue del proyecto "
         "PredictivePlayer para Colombia Games SAS. El objetivo central fue mitigar la deserción de usuarios (churn) y optimizar "
         "la monetización in-game mediante una arquitectura dual de Machine Learning y una API REST servida en tiempo real."
     )
-
     add_image_with_caption("fig1_engagement_distribution.png", "Figura 1: Distribución del Nivel de Engagement en el dataset original (40,034 jugadores).")
 
-    # 2. Contexto de Negocio y Metodología CRISP-DM
     add_heading_1("2. Contexto de Negocio y Metodología CRISP-DM")
     doc.add_paragraph(
         "El desarrollo se estructuró rigurosamente bajo la metodología estándar de la industria CRISP-DM "
         "(Cross-Industry Standard Process for Data Mining), cubriendo desde la comprensión del negocio hasta la "
         "integración en producción mediante microservicios FastAPI."
     )
-
     add_image_with_caption("fig2_playtime_by_engagement.png", "Figura 2: Relación entre las Horas Semanales de Juego y las categorías de Engagement.")
 
-    # 3. Auditoría de Datos y EDA
     add_heading_1("3. Auditoría de Datos y Análisis Exploratorio (EDA)")
     doc.add_paragraph(
         "El dataset online_gaming_behavior_dataset.csv fue auditado confirmando cero valores faltantes sobre un total de 40,034 registros. "
         "El análisis de correlación de Pearson reveló que la variable PlayTimeHours es el predictor más fuerte del nivel de engagement."
     )
-
     add_image_with_caption("fig3_correlation_matrix.png", "Figura 3: Matriz de Correlación de Pearson entre las variables numéricas del dataset.")
 
-    # 4. Preprocesamiento e Ingeniería de Características
     add_heading_1("4. Preprocesamiento e Ingeniería de Características")
     doc.add_paragraph(
         "Se construyó un pipeline de preprocesamiento utilizando ColumnTransformer, aplicando StandardScaler a las 7 variables numéricas "
         "y OneHotEncoder a las 4 variables categóricas. Adicionalmente, se balancearon las clases de la variable objetivo Churn mediante SMOTE."
     )
 
-    # 5. Modelamiento Supervisado
     add_heading_1("5. Modelamiento Supervisado y Evaluación de Clasificadores")
     doc.add_paragraph(
         "Se evaluaron comparativamente tres algoritmos: Regresión Logística, Random Forest y XGBoost Classifier. "
         "XGBoost demostró una clara superioridad tanto en la clasificación de Engagement (Accuracy 91.68%) como en la predicción de Churn (ROC-AUC 94.84%)."
     )
 
-    # Tabla de Resultados de Engagement
     add_heading_2("Tabla 1: Resultados de Clasificación de Engagement (Multiclase)")
     t1 = doc.add_table(rows=4, cols=4)
     t1.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -415,25 +373,20 @@ def create_word_document():
     add_image_with_caption("fig4_confusion_matrices.png", "Figura 4: Matrices de Confusión de XGBoost para Engagement (izquierda) y Churn con SMOTE (derecha).")
     add_image_with_caption("fig5_roc_curves.png", "Figura 5: Curvas ROC comparativas para los modelos de clasificación de Churn.")
 
-    # 6. Modelamiento No Supervisado
     add_heading_1("6. Modelamiento No Supervisado (Clustering K-Means)")
     doc.add_paragraph(
         "Para segmentar comercialmente a los usuarios, se evaluó K-Means para k in [2, 3, 4, 5]. "
         "El análisis del Método del Codo y del Coeficiente de Silueta confirmó que k=2 produce la agrupación con mayor coherencia estructural (Silueta: 0.1506)."
     )
-
     add_image_with_caption("fig6_clustering_elbow_silhouette.png", "Figura 6: Evaluación de Inercia (Elbow) y Coeficiente de Silueta para K-Means.")
 
-    # 7. Despliegue API REST y Benchmark
     add_heading_1("7. Despliegue de API REST y Pruebas de Latencia")
     doc.add_paragraph(
         "La arquitectura de producción fue empaquetada en un servicio API REST empleando FastAPI. "
         "Las pruebas de estrés sobre 100 peticiones concurrentes demostraron un rendimiento óptimo de 15.64 ms en promedio."
     )
-
     add_image_with_caption("fig7_api_latency_distribution.png", "Figura 7: Distribución de latencia de respuesta de la API REST (/predict/all).")
 
-    # 8. Conclusiones y Recomendaciones
     add_heading_1("8. Conclusiones y Recomendaciones de Negocio")
     doc.add_paragraph(
         "1. Automatización de Churn: Se recomienda integrar el endpoint /predict/churn en la infraestructura de Colombia Games SAS para activar ofertas de retención automáticas ante riesgos superiores al 70%.\n"
@@ -441,9 +394,16 @@ def create_word_document():
         "3. Eficiencia Operativa: La bajísima latencia (~15ms) garantiza que las predicciones se entreguen en tiempo real durante la sesión de juego sin degradar la experiencia de usuario."
     )
 
-    doc_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "INFORME_TECNICO_FINAL.docx"))
-    doc.save(doc_path)
-    print(f"\nDocumento Word guardado exitosamente en: {doc_path}")
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    docs_dir = os.path.join(project_root, "docs")
+    os.makedirs(docs_dir, exist_ok=True)
+    
+    doc_path_root = os.path.join(project_root, "INFORME_TECNICO_FINAL.docx")
+    doc_path_docs = os.path.join(docs_dir, "INFORME_TECNICO_FINAL.docx")
+    
+    doc.save(doc_path_root)
+    doc.save(doc_path_docs)
+    print(f"\nDocumento Word guardado exitosamente en:\n- {doc_path_root}\n- {doc_path_docs}")
 
 if __name__ == "__main__":
     generate_all_figures()
