@@ -22,6 +22,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.append(PROJECT_ROOT)
 
 from src.pipeline import ENGAGEMENT_REV_MAP
+from src.train import build_keras_engagement_model, build_keras_churn_model
 
 # Perfiles de jugadores predefinidos para pruebas rápidas
 PRESET_PROFILES = {
@@ -91,13 +92,17 @@ def load_local_models():
             _local_models_cache["churn_xgb"] = joblib.load(os.path.join(MODELS_DIR, "churn_model.joblib"))
             _local_models_cache["kmeans"] = joblib.load(os.path.join(MODELS_DIR, "kmeans_model.joblib"))
             
-            keras_eng_path = os.path.join(MODELS_DIR, "keras_engagement_model.keras")
-            if os.path.exists(keras_eng_path):
-                _local_models_cache["engagement_keras"] = tf.keras.models.load_model(keras_eng_path, compile=False)
+            keras_eng_weights = os.path.join(MODELS_DIR, "keras_engagement_weights.weights.h5")
+            if os.path.exists(keras_eng_weights):
+                k_eng = build_keras_engagement_model(input_dim=21, num_classes=3)
+                k_eng.load_weights(keras_eng_weights)
+                _local_models_cache["engagement_keras"] = k_eng
 
-            keras_churn_path = os.path.join(MODELS_DIR, "keras_churn_model.keras")
-            if os.path.exists(keras_churn_path):
-                _local_models_cache["churn_keras"] = tf.keras.models.load_model(keras_churn_path, compile=False)
+            keras_churn_weights = os.path.join(MODELS_DIR, "keras_churn_weights.weights.h5")
+            if os.path.exists(keras_churn_weights):
+                k_churn = build_keras_churn_model(input_dim=21)
+                k_churn.load_weights(keras_churn_weights)
+                _local_models_cache["churn_keras"] = k_churn
         except Exception as e:
             print(f"Error cargando fallback local: {e}")
     return _local_models_cache
@@ -169,9 +174,9 @@ def predict_player_data(player_dict: dict, eng_engine: str = "keras", churn_engi
     km_model = models["kmeans"]
     cluster_id = int(km_model.predict(X_proc)[0])
     cluster_desc = (
-        "Perfil Casual: Horas de juego bajas a moderadas, menor gasto in-game."
-        if cluster_id == 0 else
         "Perfil Hardcore / Monetizable: Horas de juego altas, nivel avanzado, alta propensión a compras."
+        if cluster_id == 0 else
+        "Perfil Casual: Horas de juego bajas a moderadas, menor gasto in-game."
     )
 
     return {

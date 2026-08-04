@@ -98,18 +98,44 @@ sel_churn_engine = st.sidebar.radio(
     format_func=lambda x: "XGBoost Classifier + SMOTE" if x == "xgboost" else "TensorFlow / Keras DL (Sequential MLP)"
 )
 
+# Gestor de Estado para Controles Interactivos
+if "form_age" not in st.session_state:
+    st.session_state.form_age = 25
+    st.session_state.form_gender = "Male"
+    st.session_state.form_location = "USA"
+    st.session_state.form_game_genre = "Action"
+    st.session_state.form_game_diff = "Medium"
+    st.session_state.form_purchases = 1
+    st.session_state.form_play_time = 15.5
+    st.session_state.form_sessions = 8
+    st.session_state.form_session_dur = 45
+    st.session_state.form_level = 32
+    st.session_state.form_achievements = 18
+
+def load_preset_callback():
+    preset_name = st.session_state.preset_select
+    if preset_name in PRESET_PROFILES:
+        p = PRESET_PROFILES[preset_name]
+        st.session_state.form_age = int(p["Age"])
+        st.session_state.form_gender = p["Gender"]
+        st.session_state.form_location = p["Location"]
+        st.session_state.form_game_genre = p["GameGenre"]
+        st.session_state.form_game_diff = p["GameDifficulty"]
+        st.session_state.form_purchases = int(p["InGamePurchases"])
+        st.session_state.form_play_time = float(p["PlayTimeHours"])
+        st.session_state.form_sessions = int(p["SessionsPerWeek"])
+        st.session_state.form_session_dur = int(p["AvgSessionDurationMinutes"])
+        st.session_state.form_level = int(p["PlayerLevel"])
+        st.session_state.form_achievements = int(p["AchievementsUnlocked"])
+
 st.sidebar.markdown("---")
 st.sidebar.subheader("Cargar Perfil de Prueba Rápida")
-selected_preset = st.sidebar.selectbox(
+st.sidebar.selectbox(
     "Selecciona un perfil de jugador predefinido:",
-    ["Personalizado"] + list(PRESET_PROFILES.keys())
+    ["Personalizado"] + list(PRESET_PROFILES.keys()),
+    key="preset_select",
+    on_change=load_preset_callback
 )
-
-# Inicialización de variables de formulario
-if selected_preset != "Personalizado":
-    preset_values = PRESET_PROFILES[selected_preset]
-else:
-    preset_values = PRESET_PROFILES["Jugador Estratégico Promedio"]
 
 # Organización en Pestañas (Tabs)
 tab_pred, tab_dash, tab_xai, tab_about = st.tabs([
@@ -132,98 +158,95 @@ with tab_pred:
         
         c1, c2 = st.columns(2)
         with c1:
-            age = st.slider("Edad (Age)", 10, 80, int(preset_values["Age"]))
-            gender = st.selectbox("Género (Gender)", ["Male", "Female"], index=0 if preset_values["Gender"] == "Male" else 1)
-            location = st.selectbox("Ubicación (Location)", ["USA", "Europe", "Asia", "Other"], index=["USA", "Europe", "Asia", "Other"].index(preset_values["Location"]))
-            game_genre = st.selectbox("Género del Juego (GameGenre)", ["Action", "Sports", "Strategy", "Simulation", "RPG"], index=["Action", "Sports", "Strategy", "Simulation", "RPG"].index(preset_values["GameGenre"]))
-            game_diff = st.selectbox("Dificultad (GameDifficulty)", ["Easy", "Medium", "Hard"], index=["Easy", "Medium", "Hard"].index(preset_values["GameDifficulty"]))
-            in_game_purchases = st.radio("¿Realiza Compras In-Game?", [0, 1], index=int(preset_values["InGamePurchases"]), format_func=lambda x: "Sí (1)" if x == 1 else "No (0)")
+            st.slider("Edad (Age)", 10, 80, key="form_age")
+            st.selectbox("Género (Gender)", ["Male", "Female"], key="form_gender")
+            st.selectbox("Ubicación (Location)", ["USA", "Europe", "Asia", "Other"], key="form_location")
+            st.selectbox("Género del Juego (GameGenre)", ["Action", "Sports", "Strategy", "Simulation", "RPG"], key="form_game_genre")
+            st.selectbox("Dificultad (GameDifficulty)", ["Easy", "Medium", "Hard"], key="form_game_diff")
+            st.radio("¿Realiza Compras In-Game?", [0, 1], key="form_purchases", format_func=lambda x: "Sí (1)" if x == 1 else "No (0)")
 
         with c2:
-            play_time = st.slider("Horas Semanales de Juego (PlayTimeHours)", 0.0, 40.0, float(preset_values["PlayTimeHours"]), step=0.5)
-            sessions = st.slider("Sesiones por Semana (SessionsPerWeek)", 0, 20, int(preset_values["SessionsPerWeek"]))
-            session_dur = st.slider("Duración Promedio de Sesión (Minutos)", 5, 120, int(preset_values["AvgSessionDurationMinutes"]), step=5)
-            player_level = st.slider("Nivel de Jugador (PlayerLevel)", 1, 99, int(preset_values["PlayerLevel"]))
-            achievements = st.slider("Logros Desbloqueados (AchievementsUnlocked)", 0, 50, int(preset_values["AchievementsUnlocked"]))
+            st.slider("Horas Semanales de Juego (PlayTimeHours)", 0.0, 40.0, step=0.5, key="form_play_time")
+            st.slider("Sesiones por Semana (SessionsPerWeek)", 0, 20, key="form_sessions")
+            st.slider("Duración Promedio de Sesión (Minutos)", 5, 120, step=5, key="form_session_dur")
+            st.slider("Nivel de Jugador (PlayerLevel)", 1, 99, key="form_level")
+            st.slider("Logros Desbloqueados (AchievementsUnlocked)", 0, 50, key="form_achievements")
 
-        btn_predict = st.button("Generar Evaluación Multimodelo Completa", type="primary", use_container_width=True)
+        btn_predict = st.button("Re-evaluar Modelo", type="primary", use_container_width=True)
 
     with col_res:
         st.markdown('<div class="card-box"><b>Resultados de Evaluación Multimodelo (3 Tareas en Simultáneo)</b></div>', unsafe_allow_html=True)
         
-        # Payload de entrada
+        # Payload de entrada dinámico desde session_state
         input_payload = {
-            "Age": age,
-            "Gender": gender,
-            "Location": location,
-            "GameGenre": game_genre,
-            "PlayTimeHours": play_time,
-            "InGamePurchases": in_game_purchases,
-            "GameDifficulty": game_diff,
-            "SessionsPerWeek": sessions,
-            "AvgSessionDurationMinutes": session_dur,
-            "PlayerLevel": player_level,
-            "AchievementsUnlocked": achievements
+            "Age": st.session_state.form_age,
+            "Gender": st.session_state.form_gender,
+            "Location": st.session_state.form_location,
+            "GameGenre": st.session_state.form_game_genre,
+            "PlayTimeHours": st.session_state.form_play_time,
+            "InGamePurchases": st.session_state.form_purchases,
+            "GameDifficulty": st.session_state.form_game_diff,
+            "SessionsPerWeek": st.session_state.form_sessions,
+            "AvgSessionDurationMinutes": st.session_state.form_session_dur,
+            "PlayerLevel": st.session_state.form_level,
+            "AchievementsUnlocked": st.session_state.form_achievements
         }
 
-        if btn_predict or selected_preset != "Personalizado":
-            with st.spinner("Procesando inferencia simultánea con TensorFlow/Keras, XGBoost y K-Means..."):
-                res = predict_player_data(input_payload, eng_engine=sel_eng_engine, churn_engine=sel_churn_engine)
-            
-            eng_data = res["engagement"]
-            churn_data = res["churn"]
-            cluster_data = res["cluster"]
-            
-            # 1. Tarjeta de Engagement
-            st.markdown("#### 1. Clasificación de Engagement (Multiclase)")
-            eng_lvl = eng_data["engagement_level"]
-            badge_class = "badge-high" if eng_lvl == "High" else ("badge-med" if eng_lvl == "Medium" else "badge-low")
-            
-            st.markdown(f"**Nivel Predicho:** <span class='{badge_class}'>{eng_lvl.upper()}</span>", unsafe_allow_html=True)
-            st.caption(f"Modelo Utilizado: `{eng_data['model_used']}`")
-            
-            # Probabilidades de Engagement
-            probs = eng_data["probabilities"]
-            df_probs = pd.DataFrame(list(probs.items()), columns=["Nivel", "Probabilidad"])
-            
-            fig_p, ax_p = plt.subplots(figsize=(6, 2.0), dpi=200)
-            sns.barplot(data=df_probs, x="Probabilidad", y="Nivel", palette=["#E74C3C", "#F39C12", "#2ECC71"], ax=ax_p)
-            ax_p.set_xlim(0, 1.0)
-            for p in ax_p.patches:
-                width = p.get_width()
-                ax_p.annotate(f"{width*100:.1f}%", (width + 0.02, p.get_y() + p.get_height()/2.), ha="left", va="center", fontsize=8.5, fontweight="bold")
-            fig_p.tight_layout()
-            st.pyplot(fig_p)
-            plt.close(fig_p)
+        with st.spinner("Procesando inferencia en tiempo real..."):
+            res = predict_player_data(input_payload, eng_engine=sel_eng_engine, churn_engine=sel_churn_engine)
+        
+        eng_data = res["engagement"]
+        churn_data = res["churn"]
+        cluster_data = res["cluster"]
+        
+        # 1. Tarjeta de Engagement
+        st.markdown("#### 1. Clasificación de Engagement (Multiclase)")
+        eng_lvl = eng_data["engagement_level"]
+        badge_class = "badge-high" if eng_lvl == "High" else ("badge-med" if eng_lvl == "Medium" else "badge-low")
+        
+        st.markdown(f"**Nivel Predicho:** <span class='{badge_class}'>{eng_lvl.upper()}</span>", unsafe_allow_html=True)
+        st.caption(f"Modelo Utilizado: `{eng_data['model_used']}`")
+        
+        # Probabilidades de Engagement
+        probs = eng_data["probabilities"]
+        df_probs = pd.DataFrame(list(probs.items()), columns=["Nivel", "Probabilidad"])
+        
+        fig_p, ax_p = plt.subplots(figsize=(6, 2.0), dpi=200)
+        sns.barplot(data=df_probs, x="Probabilidad", y="Nivel", palette=["#E74C3C", "#F39C12", "#2ECC71"], ax=ax_p)
+        ax_p.set_xlim(0, 1.0)
+        for p in ax_p.patches:
+            width = p.get_width()
+            ax_p.annotate(f"{width*100:.1f}%", (width + 0.02, p.get_y() + p.get_height()/2.), ha="left", va="center", fontsize=8.5, fontweight="bold")
+        fig_p.tight_layout()
+        st.pyplot(fig_p)
+        plt.close(fig_p)
 
-            st.markdown("---")
+        st.markdown("---")
 
-            # 2 & 3. Tarjetas de Churn y Cluster
-            col_c1, col_c2 = st.columns(2)
+        # 2 & 3. Tarjetas de Churn y Cluster
+        col_c1, col_c2 = st.columns(2)
+        
+        with col_c1:
+            st.markdown("#### 2. Riesgo de Churn (Abandono)")
+            c_risk = churn_data["churn_risk"]
+            c_prob = churn_data["churn_probability"] * 100
             
-            with col_c1:
-                st.markdown("#### 2. Riesgo de Churn (Abandono)")
-                c_risk = churn_data["churn_risk"]
-                c_prob = churn_data["churn_probability"] * 100
-                
-                if c_risk == 1:
-                    st.error(f"Alto Riesgo de Churn ({c_prob:.1f}%)")
-                    st.caption("Acción Sugerida: Activar oferta o beneficio de retención.")
-                else:
-                    st.success(f"Jugador Retenido ({c_prob:.1f}%)")
-                    st.caption("Acción Sugerida: Mantener experiencia actual.")
-                st.caption(f"Modelo: `{churn_data['model_used']}`")
+            if c_risk == 1:
+                st.error(f"Alto Riesgo de Churn ({c_prob:.1f}%)")
+                st.caption("Acción Sugerida: Activar oferta o beneficio de retención.")
+            else:
+                st.success(f"Jugador Retenido ({c_prob:.1f}%)")
+                st.caption("Acción Sugerida: Mantener experiencia actual.")
+            st.caption(f"Modelo: `{churn_data['model_used']}`")
 
-            with col_c2:
-                st.markdown("#### 3. Clúster Comercial (K-Means)")
-                cid = cluster_data["cluster_id"]
-                cdesc = cluster_data["cluster_description"]
-                st.info(f"Clúster Asignado: ID {cid}")
-                st.write(cdesc)
+        with col_c2:
+            st.markdown("#### 3. Clúster Comercial (K-Means)")
+            cid = cluster_data["cluster_id"]
+            cdesc = cluster_data["cluster_description"]
+            st.info(f"Clúster Asignado: ID {cid}")
+            st.write(cdesc)
 
-            st.caption(f"Fuente de Inferencia: {res.get('source', 'Local')}")
-        else:
-            st.info("Haga clic en 'Generar Evaluación Multimodelo Completa' o seleccione un perfil predefinido para ejecutar la inferencia de las 3 tareas.")
+        st.caption(f"Fuente de Inferencia: {res.get('source', 'Local')}")
 
 # -----------------------------------------------------------------------------
 # TAB 2: Dashboard de Métricas del Proyecto

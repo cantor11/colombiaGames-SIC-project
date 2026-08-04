@@ -176,8 +176,10 @@ def train_and_evaluate():
     print(f"Engagement [Keras_DNN] - Accuracy: {keras_acc:.4f}, F1-Macro: {keras_f1:.4f}, ROC-AUC: {keras_auc:.4f}")
 
     keras_eng_path = os.path.join(models_dir, "keras_engagement_model.keras")
+    keras_eng_weights_path = os.path.join(models_dir, "keras_engagement_weights.weights.h5")
     keras_eng_model.save(keras_eng_path)
-    print(f"Modelo Keras de Engagement guardado en: {keras_eng_path}")
+    keras_eng_model.save_weights(keras_eng_weights_path)
+    print(f"Modelo Keras de Engagement guardado en: {keras_eng_path} y pesos en: {keras_eng_weights_path}")
 
     eng_model_path = os.path.join(models_dir, "engagement_model.joblib")
     joblib.dump(eng_models["XGBoost"], eng_model_path)
@@ -259,8 +261,10 @@ def train_and_evaluate():
     print(f"Churn [Keras_DNN] - ROC-AUC: {kc_auc:.4f}, Recall: {kc_rec:.4f}, Precision: {kc_prec:.4f}, F1: {kc_f1:.4f}")
 
     keras_churn_path = os.path.join(models_dir, "keras_churn_model.keras")
+    keras_churn_weights_path = os.path.join(models_dir, "keras_churn_weights.weights.h5")
     keras_churn_model.save(keras_churn_path)
-    print(f"Modelo Keras de Churn guardado en: {keras_churn_path}")
+    keras_churn_model.save_weights(keras_churn_weights_path)
+    print(f"Modelo Keras de Churn guardado en: {keras_churn_path} y pesos en: {keras_churn_weights_path}")
 
     churn_model_path = os.path.join(models_dir, "churn_model.joblib")
     joblib.dump(best_churn_model, churn_model_path)

@@ -21,6 +21,7 @@ from src.api.schemas import (
     ClusterPredictionResponse, FullPredictionResponse
 )
 from src.pipeline import ENGAGEMENT_REV_MAP
+from src.train import build_keras_engagement_model, build_keras_churn_model
 
 models_cache = {}
 
@@ -34,21 +35,35 @@ def load_all_models():
     models_cache["churn_xgb"] = joblib.load(os.path.join(models_dir, "churn_model.joblib"))
     models_cache["kmeans"] = joblib.load(os.path.join(models_dir, "kmeans_model.joblib"))
 
+    # Cargar Red Neuronal Keras para Engagement (pesos o archivo completo)
+    keras_eng_weights = os.path.join(models_dir, "keras_engagement_weights.weights.h5")
     keras_eng_path = os.path.join(models_dir, "keras_engagement_model.keras")
-    if os.path.exists(keras_eng_path):
-        try:
+    try:
+        k_eng = build_keras_engagement_model(input_dim=21, num_classes=3)
+        if os.path.exists(keras_eng_weights):
+            k_eng.load_weights(keras_eng_weights)
+            models_cache["engagement_keras"] = k_eng
+            print("Modelo Keras (pesos) de Engagement cargado exitosamente.")
+        elif os.path.exists(keras_eng_path):
             models_cache["engagement_keras"] = tf.keras.models.load_model(keras_eng_path, compile=False)
-            print("Modelo Keras de Engagement cargado exitosamente.")
-        except Exception as e:
-            print("Aviso: Modelo Keras de Engagement usando fallback a XGBoost por diferencia de versión.")
+            print("Modelo Keras (.keras) de Engagement cargado exitosamente.")
+    except Exception as e:
+        print(f"Aviso: Modelo Keras de Engagement usando fallback a XGBoost por: {e}")
 
+    # Cargar Red Neuronal Keras para Churn (pesos o archivo completo)
+    keras_churn_weights = os.path.join(models_dir, "keras_churn_weights.weights.h5")
     keras_churn_path = os.path.join(models_dir, "keras_churn_model.keras")
-    if os.path.exists(keras_churn_path):
-        try:
+    try:
+        k_churn = build_keras_churn_model(input_dim=21)
+        if os.path.exists(keras_churn_weights):
+            k_churn.load_weights(keras_churn_weights)
+            models_cache["churn_keras"] = k_churn
+            print("Modelo Keras (pesos) de Churn cargado exitosamente.")
+        elif os.path.exists(keras_churn_path):
             models_cache["churn_keras"] = tf.keras.models.load_model(keras_churn_path, compile=False)
-            print("Modelo Keras de Churn cargado exitosamente.")
-        except Exception as e:
-            print("Aviso: Modelo Keras de Churn usando fallback a XGBoost por diferencia de versión.")
+            print("Modelo Keras (.keras) de Churn cargado exitosamente.")
+    except Exception as e:
+        print(f"Aviso: Modelo Keras de Churn usando fallback a XGBoost por: {e}")
 
 def get_model(name: str):
     if name not in models_cache and "preprocessor" not in models_cache:
@@ -171,8 +186,8 @@ def predict_cluster(player: PlayerInput):
         cluster_id = int(model.predict(X_proc)[0])
 
         cluster_descriptions = {
-            0: "Perfil Casual: Horas de juego bajas a moderadas, menor gasto in-game.",
-            1: "Perfil Hardcore / Monetizable: Horas de juego altas, nivel avanzado, alta propension a compras."
+            0: "Perfil Hardcore / Monetizable: Horas de juego altas, nivel avanzado, alta propensión a compras.",
+            1: "Perfil Casual: Horas de juego bajas a moderadas, menor gasto in-game."
         }
         desc = cluster_descriptions.get(cluster_id, f"Clúster comercial ID {cluster_id}")
 
