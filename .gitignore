@@ -2,6 +2,9 @@
 /INFORME_TECNICO*
 /INFORME_TECNICO_FINAL.docx
 
+# Scripts de generación excluidos
+dev/src/generate_figures_and_docx.py
+
 # Python
 __pycache__/
 *.py[cod]
