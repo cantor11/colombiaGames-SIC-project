@@ -1,3 +1,7 @@
+# Documentos Técnicos Excluidos
+INFORME_TECNICO*
+*.docx
+
 # Python
 __pycache__/
 *.py[cod]
