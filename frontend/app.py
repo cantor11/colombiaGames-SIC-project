@@ -1,6 +1,10 @@
 """
 Aplicación Web Interactiva Streamlit para PredictivePlayer.
 Samsung Innovation Campus AI Course 2025-2026 | Colombia Games SAS
+
+Este módulo implementa el panel interactivo principal utilizando Streamlit,
+permitiendo la inferencia en tiempo real de 3 tareas (Engagement, Churn y Clustering),
+la visualización comparativa de métricas de rendimiento y la explicación de características (XAI).
 """
 import os
 import sys
@@ -10,10 +14,10 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# Configuración de página Streamlit
+# Configuración de página Streamlit (Título e Icono de Pestaña de Navegador)
 st.set_page_config(
     page_title="PredictivePlayer | Colombia Games SAS",
-    page_icon="🎮",
+    page_icon=":material/sports_esports:",
     layout="wide",
     initial_sidebar_state="expanded"
 )
