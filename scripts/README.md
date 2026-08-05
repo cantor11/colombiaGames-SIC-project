@@ -6,9 +6,10 @@ Cada tarea cuenta con su correspondiente versión para **Windows** (archivos `.p
 
 ---
 
-## 🛠️ Catálogo de Scripts y Uso
+## Catálogo de Scripts y Uso
 
 ### 1. Instalación de Dependencias
+
 Instala todas las librerías necesarias especificadas en `requirements.txt`.
 
 - **Windows (PowerShell)**:
@@ -24,6 +25,7 @@ Instala todas las librerías necesarias especificadas en `requirements.txt`.
 ---
 
 ### 2. Entrenamiento de Modelos
+
 Ejecuta el pipeline completo de entrenamiento, evaluación y serialización de modelos Keras Deep Learning y Machine Learning.
 
 - **Windows (PowerShell)**:
@@ -38,6 +40,7 @@ Ejecuta el pipeline completo de entrenamiento, evaluación y serialización de m
 ---
 
 ### 3. Iniciar Backend API REST (FastAPI)
+
 Despliega el microservicio FastAPI en `http://127.0.0.1:8000`.
 
 - **Windows (PowerShell)**:
@@ -52,6 +55,7 @@ Despliega el microservicio FastAPI en `http://127.0.0.1:8000`.
 ---
 
 ### 4. Iniciar Frontend Web (Streamlit)
+
 Lanza la interfaz gráfica interactiva en `http://localhost:8501`.
 
 - **Windows (PowerShell)**:
@@ -66,6 +70,7 @@ Lanza la interfaz gráfica interactiva en `http://localhost:8501`.
 ---
 
 ### 5. Ejecutar Suite de Pruebas Automatizadas
+
 Ejecuta las 17 pruebas unitarias e integrales con `pytest`.
 
 - **Windows (PowerShell)**:
@@ -80,6 +85,7 @@ Ejecuta las 17 pruebas unitarias e integrales con `pytest`.
 ---
 
 ### 6. Ejecución Integral Completa (`run_all`)
+
 Ejecuta secuencialmente la validación de pruebas, levanta el backend API REST en segundo plano e inicia la aplicación web interactiva.
 
 - **Windows (PowerShell)**:

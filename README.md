@@ -52,6 +52,14 @@ colombiaGames-SIC-project/
 │   ├── figures/                        # 9 Figuras PNG explicativas
 │   ├── metrics_summary.json
 │   └── training_metrics.md
+├── scripts/                            # Scripts de automatización (.ps1 para Windows, .sh para Linux)
+│   ├── install_dependencies.ps1 / .sh
+│   ├── train_models.ps1 / .sh
+│   ├── run_api.ps1 / .sh
+│   ├── run_frontend.ps1 / .sh
+│   ├── run_tests.ps1 / .sh
+│   ├── run_all.ps1 / .sh
+│   └── README.md
 ├── src/                                # Código Fuente Modular
 │   ├── api/                            # Servicio API REST FastAPI
 │   │   ├── main.py                     # Servidor FastAPI (Keras DL y XGBoost)
@@ -74,53 +82,55 @@ colombiaGames-SIC-project/
 
 ## 3. Guía de Instalación y Ejecución
 
-### 3.1 Requisitos Previos e Instalación
+### 3.1 Automatización con Scripts (`/scripts`)
 
-Instala todas las dependencias unificadas del proyecto:
+El proyecto incluye scripts de automatización para **Windows (PowerShell `.ps1`)** y **Linux / macOS (Bash `.sh`)** en la carpeta `scripts/`:
 
+- **Ejecución Integral Completa (Pruebas + API + Frontend)**:
+  - Windows: `.\scripts\run_all.ps1`
+  - Linux/macOS: `./scripts/run_all.sh`
+- **Instalación de Dependencias**:
+  - Windows: `.\scripts\install_dependencies.ps1`
+  - Linux/macOS: `./scripts/install_dependencies.sh`
+- **Entrenamiento de Modelos**:
+  - Windows: `.\scripts\train_models.ps1`
+  - Linux/macOS: `./scripts/train_models.sh`
+- **Iniciar Backend API REST**:
+  - Windows: `.\scripts\run_api.ps1`
+  - Linux/macOS: `./scripts/run_api.sh`
+- **Iniciar Frontend Web Streamlit**:
+  - Windows: `.\scripts\run_frontend.ps1`
+  - Linux/macOS: `./scripts/run_frontend.sh`
+
+---
+
+### 3.2 Ejecución Manual de Comandos
+
+#### 1. Instalación de Dependencias
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3.2 Entrenamiento de Modelos Keras DL y Machine Learning
-
-Para re-entrenar todos los modelos desde cero y actualizar los archivos serializados en `models/`:
-
+#### 2. Entrenamiento de Modelos
 ```bash
 python src/train.py
 ```
 
-### 3.3 Iniciar la Aplicación Web (Frontend Streamlit)
-
-Para lanzar la interfaz gráfica web interactiva:
-
+#### 3. Iniciar Aplicación Web (Frontend Streamlit)
 ```bash
 streamlit run frontend/app.py
 ```
+Acceso desde el navegador: `http://localhost:8501`
 
-Accede a la interfaz desde tu navegador: `http://localhost:8501`
-
-### 3.4 Iniciar el Backend API REST (FastAPI)
-
-Para desplegar el servicio de microservicios:
-
+#### 4. Iniciar Backend API REST (FastAPI)
 ```bash
 uvicorn src.api.main:app --reload --port 8000
 ```
-
-- **Swagger UI (Documentación Interactiva)**: `http://127.0.0.1:8000/docs`
+- **Swagger UI**: `http://127.0.0.1:8000/docs`
 - **ReDoc**: `http://127.0.0.1:8000/redoc`
 
-### 3.5 Ejecutar la Suite de Pruebas y Benchmark de Latencia
-
-Para ejecutar las 17 pruebas unitarias e integrales:
-
+#### 5. Ejecutar Pruebas Automatizadas y Benchmark
 ```bash
 pytest tests/
-```
-
-Para realizar el benchmark de latencia (100 peticiones en ráfaga):
-
-```bash
 python tests/stress_test.py
 ```
