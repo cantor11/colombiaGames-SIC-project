@@ -30,6 +30,7 @@ colombiaGames-SIC-project/
 ├── docs/                               # Documentación oficial Capstone
 │   ├── INFORME_TECNICO_PREDICTIVEPLAYER.pdf # Informe técnico final en formato PDF (Presentación mejorada)
 │   ├── Diapositivas_PredictivePlayer.pdf # Diapositivas oficiales de presentación
+│   ├── Video_presentacion_Visionary_mind_ia.mov # Video demostrativo de presentación (3 min)
 │   ├── SIC CAPSTONE - Action Plan Formalizado.pdf
 │   └── SIC_AI_Capstone Project_Action Plan.docx.pdf
 ├── frontend/                           # Aplicación Web Interactiva Streamlit
