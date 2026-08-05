@@ -28,7 +28,7 @@ colombiaGames-SIC-project/
 │   └── raw/                            # Dataset original del proyecto
 │       └── online_gaming_behavior_dataset.csv
 ├── docs/                               # Documentación oficial Capstone
-│   ├── INFORME_TECNICO.pdf             # Informe técnico final en formato PDF
+│   ├── INFORME_TECNICO_PREDICTIVEPLAYER.pdf # Informe técnico final en formato PDF (Presentación mejorada)
 │   ├── Diapositivas_PredictivePlayer.pdf # Diapositivas oficiales de presentación
 │   ├── SIC CAPSTONE - Action Plan Formalizado.pdf
 │   └── SIC_AI_Capstone Project_Action Plan.docx.pdf
