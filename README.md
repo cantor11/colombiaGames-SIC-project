@@ -29,6 +29,7 @@ colombiaGames-SIC-project/
 │   └── raw/                            # Dataset original del proyecto
 │       └── online_gaming_behavior_dataset.csv
 ├── docs/                               # Documentación oficial Capstone
+│   ├── GUIA_PREPARACION_ENTREVISTA_COLOMBIA_GAMES.md # Guía técnica para entrevista con Colombia Games
 │   ├── INFORME_TECNICO_PREDICTIVEPLAYER.pdf # Informe técnico final en formato PDF (Presentación mejorada)
 │   ├── Diapositivas_PredictivePlayer.pdf # Diapositivas oficiales de presentación
 │   ├── Video_presentacion_Visionary_mind_ia.mov # Video demostrativo de presentación (3 min)
