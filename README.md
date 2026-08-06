@@ -4,15 +4,16 @@
 **Proyecto Capstone | Equipo:** Visionary mind IA  
 **Integrantes:** Junior Cantor (Líder), Alan van Grieken, Santiago Veloza, Julián Castañeda, Juan Jimenez  
 **Empresa Beneficiaria:** Colombia Games SAS  
-**Nivel de Madurez Tecnológica (TRL):** TRL 6 (Prototipo validado en entorno relevante)  
+**Nivel de Madurez Tecnológica (TRL):** TRL 6 (Prototipo validado en entorno relevante)
 
 ---
 
 ## 1. Resumen Ejecutivo y Caso de Negocio
 
-El proyecto **PredictivePlayer** aborda la problemática estratégica de deserción de usuarios (*churn*) e ineficiencia en la monetización dentro de la plataforma de videojuegos de **Colombia Games SAS**. Mediante una solución basada en Inteligencia Artificial y Aprendizaje Profundo (Deep Learning con TensorFlow/Keras), el sistema predice en tiempo real y de forma simultánea 3 tareas clave: el nivel de *engagement* del jugador, su probabilidad de abandono (*churn*) y su segmentación comercial de comportamiento.
+El proyecto **PredictivePlayer** aborda la problemática estratégica de deserción de usuarios (_churn_) e ineficiencia en la monetización dentro de la plataforma de videojuegos de **Colombia Games SAS**. Mediante una solución basada en Inteligencia Artificial y Aprendizaje Profundo (Deep Learning con TensorFlow/Keras), el sistema predice en tiempo real y de forma simultánea 3 tareas clave: el nivel de _engagement_ del jugador, su probabilidad de abandono (_churn_) y su segmentación comercial de comportamiento.
 
 ### Métricas Clave de Rendimiento:
+
 - **Clasificación de Engagement (Multiclase)**: Red Neuronal Profunda (`Keras Sequential MLP`) alcanzando una exactitud (Accuracy) del **91.94%**, F1-Score Macro del **91.53%** y ROC-AUC del **94.36%**.
 - **Clasificación de Churn (Binario + SMOTE)**: Ensamble `XGBoost` alcanzando un ROC-AUC del **94.84%** y un F1-Score del **89.57%** (Keras DL Recall: **90.61%**).
 - **Segmentación de Usuarios (K-Means)**: Algoritmo `K-Means` separando con claridad el **Perfil 0 (Monetizable / Comprador)** del **Perfil 1 (Free-to-Play / F2P)** con Coeficiente de Silueta de **0.1503**.
@@ -51,7 +52,6 @@ colombiaGames-SIC-project/
 │   └── eda_and_modeling_executed.ipynb
 ├── reports/                            # Gráficas y reportes de métricas
 │   ├── figures/                        # 9 Figuras PNG explicativas
-│   ├── metrics_summary.json
 │   └── training_metrics.md
 ├── scripts/                            # Scripts de automatización (.ps1 para Windows, .sh para Linux)
 │   ├── install_dependencies.ps1 / .sh
@@ -74,7 +74,6 @@ colombiaGames-SIC-project/
 │   ├── test_pipeline.py                # Pruebas de transformación de características
 │   └── stress_test.py                  # Benchmark de latencia (100 peticiones)
 ├── .gitignore                          # Exclusiones de control de versiones
-├── INFORME_TECNICO.md                  # Informe técnico en Markdown
 ├── requirements.txt                    # Dependencias unificadas del proyecto
 └── README.md                           # Guía oficial del repositorio
 ```
@@ -108,29 +107,36 @@ El proyecto incluye scripts de automatización para **Windows (PowerShell `.ps1`
 ### 3.2 Ejecución Manual de Comandos
 
 #### 1. Instalación de Dependencias
+
 ```bash
 pip install -r requirements.txt
 ```
 
 #### 2. Entrenamiento de Modelos
+
 ```bash
 python src/train.py
 ```
 
 #### 3. Iniciar Aplicación Web (Frontend Streamlit)
+
 ```bash
 streamlit run frontend/app.py
 ```
+
 Acceso desde el navegador: `http://localhost:8501`
 
 #### 4. Iniciar Backend API REST (FastAPI)
+
 ```bash
 uvicorn src.api.main:app --reload --port 8000
 ```
+
 - **Swagger UI**: `http://127.0.0.1:8000/docs`
 - **ReDoc**: `http://127.0.0.1:8000/redoc`
 
 #### 5. Ejecutar Pruebas Automatizadas y Benchmark
+
 ```bash
 pytest tests/
 python tests/stress_test.py
